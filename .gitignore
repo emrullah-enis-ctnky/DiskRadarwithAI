@@ -1,0 +1,45 @@
+# Secrets & environment files (never commit real keys!)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Node / Frontend (Vite + React + TypeScript)
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+
+# Rust / Cargo / Tauri v2
+target/
+src-tauri/target/
+src-tauri/gen/schemas/
+**/*.rs.bk
+*.pdb
+
+# Logs & temporary files
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+*.tmp
+*.bak
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Local exported reports & test dumps
+exports/
+*.radar.html
+*.radar.md
