@@ -67,3 +67,50 @@ pub struct ScanProgress {
     pub current_path: String,
     pub elapsed_ms: u64,
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CandidateType {
+    File,
+    FoldedDir,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AnalysisPhase {
+    Phase1,
+    Phase2,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CandidateItem {
+    pub id: u32,
+    pub node_idx: u32,
+    pub path: String,
+    pub item_type: CandidateType,
+    pub size_bytes: u64,
+    pub age_days: u32,
+    pub file_count: u64,
+    pub top_extensions: Vec<String>,
+    pub fold_reason: Option<String>,
+    pub phase: AnalysisPhase,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateGroup {
+    pub sha256: String,
+    pub file_size: u64,
+    pub wasted_bytes: u64,
+    pub paths: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateProgress {
+    pub step: String,
+    pub processed: u64,
+    pub total: u64,
+    pub groups_found: u64,
+}

@@ -1,5 +1,8 @@
 pub mod commands;
+pub mod duplicates;
+pub mod folding;
 pub mod models;
+pub mod queue;
 pub mod scanner;
 pub mod security;
 
