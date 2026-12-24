@@ -12,6 +12,7 @@ use crate::ai::gemini::GeminiClient;
 use crate::ai::token_optimizer::{partition_candidates, AssessmentCache};
 use crate::config::settings::RuntimeSettings;
 use crate::duplicates::hasher::find_duplicates;
+use crate::export::write_report_to_file;
 use crate::folding::engine::{fold_tree, FoldResult};
 use crate::models::{
     AnalysisBatchEvent, AnalysisPhase, AppError, AppSettingsDto, CandidateItem, DiskInfo,
@@ -386,6 +387,23 @@ pub async fn run_phase2(
         duplicates,
         token_stats: total_stats,
     })
+}
+
+#[tauri::command]
+pub fn export_report(
+    format: String,
+    save_path: String,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
+    let session_guard = state
+        .session
+        .lock()
+        .map_err(|_| "Oturum kilidi alınamadı".to_string())?;
+    let session = session_guard
+        .as_ref()
+        .ok_or_else(|| "Dışa aktarılacak aktif bir tarama oturumu bulunamadı.".to_string())?;
+
+    write_report_to_file(session, &format, Path::new(&save_path)).map_err(String::from)
 }
 
 async fn analyze_candidates(

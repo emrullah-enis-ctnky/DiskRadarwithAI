@@ -2,6 +2,7 @@ pub mod ai;
 pub mod commands;
 pub mod config;
 pub mod duplicates;
+pub mod export;
 pub mod folding;
 pub mod models;
 pub mod queue;
@@ -44,6 +45,7 @@ pub fn run() {
             commands::start_scan,
             commands::cancel_scan,
             commands::run_phase2,
+            commands::export_report,
         ])
         .run(tauri::generate_context!())
         .expect("error while running DiskRadar AI");
