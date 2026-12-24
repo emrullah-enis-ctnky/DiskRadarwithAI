@@ -126,10 +126,10 @@ pub fn partition_candidates(
 pub fn build_compact_batch_prompt(batch: &[CandidateItem]) -> String {
     let mut out = String::with_capacity(batch.len() * 96 + 380);
     out.push_str(
-        "Disk analiz motorusun. Gevezelik etme, uzun cümle kurma. Her öğenin tam yoluna ve adına bakıp ne olduğunu çok kısa yaz.\n\
+        "Disk analiz motorusun. Gereksiz uzatmadan, her öğenin tam yoluna ve adına bakıp ne olduğunu açık ve anlaşılır biçimde yaz.\n\
          Kurallar:\n\
-         - reason_tr: En fazla 3-7 kelime, sadece neyse o (örn: 'BeamNG.drive harita modu', 'NVIDIA sürücü kurulumu', 'Apple cihaz yedeği', 'Epic Games oyun paketi').\n\
-         - check_tip_tr: Çoğu öğede boş string '' bırak; sadece kritik bir uyarı varsa en fazla 6 kelime yaz.\n\
+         - reason_tr: Tek kısa, doğal Türkçe cümleyle dosyanın/klasörün hangi uygulama, oyun veya sisteme ait olduğunu yaz (örn: 'BeamNG.drive oyunu için harita modu arşivi.', 'NVIDIA ekran kartı sürücüsü kurulum paketi.', 'Apple cihaz yedeği (Backup klasöründe).').\n\
+         - check_tip_tr: Gerekmiyorsa boş string '' bırak; sadece silmeden önce dikkat edilmesi gereken önemli bir nokta varsa tek kısa cümle yaz.\n\
          - category: Kısa Türkçe kategori (Arşiv, Oyun / Mod, Yedek, Kurulum Dosyası, Medya, Önbellek, Uygulama Verisi, Belge, Log / Geçici, Sürücü).\n\
          - risk_level: GÜVENLİ (kesin gereksiz/yeniden üretilebilir), İNCELE (kullanıcı kontrol etmeli), DOKUNMA (kişisel/kritik).\n\
          Ön ekler: ~=/home/USER, %L=AppData\\Local, %R=AppData\\Roaming\n\
