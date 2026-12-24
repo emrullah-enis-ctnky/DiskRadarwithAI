@@ -1,3 +1,8 @@
+pub mod commands;
+pub mod models;
+pub mod scanner;
+pub mod security;
+
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
@@ -22,7 +27,11 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![ping])
+        .invoke_handler(tauri::generate_handler![
+            ping,
+            commands::list_disks,
+            commands::validate_target_path,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running DiskRadar AI");
 }
