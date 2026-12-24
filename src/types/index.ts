@@ -109,7 +109,19 @@ export interface ScanSummaryResponse {
   skippedErrors: number;
   durationMs: number;
   phase1Items: ScoredItem[];
+  phase2Items: ScoredItem[];
+  duplicates: DuplicateGroup[];
   tokenStats: TokenStats;
+}
+
+export interface ScanHistoryEntry {
+  id: string;
+  scannedAt: string;
+  targetPath: string;
+  totalBytes: number;
+  safeBytes: number;
+  totalFiles: number;
+  summary: ScanSummaryResponse;
 }
 
 export interface Phase2Response {
@@ -129,6 +141,7 @@ export interface AppSettingsDto {
   phase2MinAgeDays: number;
   duplicateMinMb: number;
   batchSize: number;
+  historyMaxItems: number;
 }
 
 export interface UpdateSettingsRequest {
@@ -142,6 +155,7 @@ export interface UpdateSettingsRequest {
   phase2MinAgeDays: number;
   duplicateMinMb: number;
   batchSize: number;
+  historyMaxItems: number;
 }
 
 export type ExportFormat = "markdown" | "html";

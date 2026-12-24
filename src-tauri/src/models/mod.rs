@@ -202,6 +202,7 @@ pub struct AppSettingsDto {
     pub phase2_min_age_days: u32,
     pub duplicate_min_mb: u64,
     pub batch_size: usize,
+    pub history_max_items: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -217,4 +218,5 @@ pub struct UpdateSettingsRequest {
     pub phase2_min_age_days: u32,
     pub duplicate_min_mb: u64,
     pub batch_size: usize,
+    pub history_max_items: usize,
 }

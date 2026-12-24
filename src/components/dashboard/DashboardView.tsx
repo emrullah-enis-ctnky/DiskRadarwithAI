@@ -1,11 +1,5 @@
-import { useMemo, useState } from "react";
-import {
-  Check,
-  Copy,
-  Download,
-  FolderOpen,
-  Search,
-} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Copy, Download, FolderOpen, Search } from "lucide-react";
 import type {
   DuplicateGroup,
   ExportFormat,
@@ -21,9 +15,6 @@ interface DashboardViewProps {
   phase1Items: ScoredItem[];
   phase2Items: ScoredItem[];
   duplicates: DuplicateGroup[];
-  phase2Loaded: boolean;
-  phase2Running: boolean;
-  onRunPhase2: () => void;
   onCopyPath: (path: string) => void;
   onRevealPath: (path: string) => void;
   onExport: (format: ExportFormat) => void;
@@ -31,7 +22,17 @@ interface DashboardViewProps {
 }
 
 type TabKey = "phase1" | "phase2" | "duplicates";
-type SortKey = "size" | "priority" | "age";
+type SortKey = "recommended" | "size" | "age";
+
+function riskRank(risk: RiskLevel): number {
+  if (risk === "GÜVENLİ") return 0;
+  if (risk === "İNCELE") return 1;
+  return 2;
+}
+
+function compareRecommended(a: ScoredItem, b: ScoredItem): number {
+  return riskRank(a.riskLevel) - riskRank(b.riskLevel) || b.sizeBytes - a.sizeBytes;
+}
 
 function splitPathParts(fullPath: string): { name: string; parent: string } {
   const normalized = fullPath.replace(/\\/g, "/").replace(/\/+$/, "");
@@ -48,9 +49,6 @@ export function DashboardView({
   phase1Items,
   phase2Items,
   duplicates,
-  phase2Loaded,
-  phase2Running,
-  onRunPhase2,
   onCopyPath,
   onRevealPath,
   onExport,
@@ -59,13 +57,18 @@ export function DashboardView({
   const [activeTab, setActiveTab] = useState<TabKey>("phase1");
   const [riskFilter, setRiskFilter] = useState<RiskLevel | "ALL">("ALL");
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState<SortKey>("size");
+  // Varsayılan sıralama: Önerilen (önce GÜVENLİ büyük→küçük, sonra İNCELE büyük→küçük, sonra DOKUNMA)
+  const [sortBy, setSortBy] = useState<SortKey>("recommended");
   const [exportOpen, setExportOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<ScoredItem | null>(
-    () =>
-      [...phase1Items].sort((a, b) => b.sizeBytes - a.sizeBytes)[0] ?? null,
+    () => [...phase1Items].sort(compareRecommended)[0] ?? null,
   );
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedItem([...phase1Items].sort(compareRecommended)[0] ?? null);
+    setActiveTab("phase1");
+  }, [summary, phase1Items]);
 
   const allItems = useMemo(
     () => [...phase1Items, ...phase2Items],
@@ -87,10 +90,10 @@ export function DashboardView({
       })
       .sort((a, b) => {
         switch (sortBy) {
+          case "recommended":
+            return compareRecommended(a, b);
           case "size":
-            return b.sizeBytes - a.sizeBytes || b.priorityScore - a.priorityScore;
-          case "priority":
-            return b.priorityScore - a.priorityScore || b.sizeBytes - a.sizeBytes;
+            return b.sizeBytes - a.sizeBytes;
           case "age":
             return b.ageDays - a.ageDays || b.sizeBytes - a.sizeBytes;
         }
@@ -131,7 +134,6 @@ export function DashboardView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-      {/* Tek, sade üst özet kartı */}
       <section className="card" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
         <div
           style={{
@@ -156,7 +158,7 @@ export function DashboardView({
               <span style={{ fontSize: "13px", color: "var(--amber)", fontWeight: 500 }}>
                 {formatBytes(reviewBytes)} incelenebilir
               </span>
-              {phase2Loaded && dupWastedBytes > 0 && (
+              {dupWastedBytes > 0 && (
                 <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
                   {formatBytes(dupWastedBytes)} kopya
                 </span>
@@ -218,7 +220,6 @@ export function DashboardView({
           </div>
         </div>
 
-        {/* Tek ince görsel dağılım çubuğu */}
         <div
           style={{
             display: "flex",
@@ -259,7 +260,6 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Ana dosya listesi ve detay */}
       <section className="card">
         <div className="tabs-bar">
           <div className="segmented">
@@ -282,27 +282,11 @@ export function DashboardView({
               Kopyalar ({duplicates.length})
             </button>
           </div>
-
-          {!phase2Loaded && (
-            <button
-              className="btn"
-              onClick={onRunPhase2}
-              disabled={phase2Running}
-            >
-              <span>
-                {phase2Running ? "Taranıyor..." : "Kopyaları & Artıkları Tara"}
-              </span>
-            </button>
-          )}
         </div>
 
         {activeTab === "duplicates" ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            {!phase2Loaded ? (
-              <p style={{ color: "var(--text-secondary)", fontSize: "13px", padding: "12px 0" }}>
-                Aynı dosyaların kopyalarını bulmak için <strong>Kopyaları &amp; Artıkları Tara</strong> butonuna tıklayın.
-              </p>
-            ) : duplicates.length === 0 ? (
+            {duplicates.length === 0 ? (
               <p style={{ color: "var(--text-secondary)", fontSize: "13px", padding: "12px 0" }}>
                 Kopya dosya bulunamadı.
               </p>
@@ -403,8 +387,8 @@ export function DashboardView({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortKey)}
               >
+                <option value="recommended">Önerilen Sıra</option>
                 <option value="size">Büyükten Küçüğe</option>
-                <option value="priority">Önerilen Sıra</option>
                 <option value="age">En Eski</option>
               </select>
             </div>
@@ -550,19 +534,21 @@ export function DashboardView({
                       {selectedItem.reasonTr}
                     </p>
 
-                    <div
-                      style={{
-                        padding: "10px 12px",
-                        borderRadius: "var(--radius-md)",
-                        background: "var(--bg-surface)",
-                        border: "1px solid var(--border-subtle)",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      {selectedItem.checkTipTr}
-                    </div>
+                    {selectedItem.checkTipTr.trim().length > 0 && (
+                      <div
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: "var(--radius-md)",
+                          background: "var(--bg-surface)",
+                          border: "1px solid var(--border-subtle)",
+                          fontSize: "12px",
+                          color: "var(--text-secondary)",
+                          lineHeight: 1.5,
+                        }}
+                      >
+                        {selectedItem.checkTipTr}
+                      </div>
+                    )}
 
                     <div style={{ display: "flex", gap: "8px" }}>
                       <button

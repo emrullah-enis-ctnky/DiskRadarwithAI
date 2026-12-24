@@ -18,6 +18,7 @@ pub struct RuntimeSettings {
     pub phase2_min_age_days: u32,
     pub duplicate_min_mb: u64,
     pub batch_size: usize,
+    pub history_max_items: usize,
 }
 
 impl Default for RuntimeSettings {
@@ -32,6 +33,7 @@ impl Default for RuntimeSettings {
             phase2_min_age_days: 180,
             duplicate_min_mb: 1,
             batch_size: 30,
+            history_max_items: 10,
         }
     }
 }
@@ -67,6 +69,9 @@ impl RuntimeSettings {
         }
         if let Some(v) = env_map.get("GEMINI_BATCH_SIZE").and_then(|v| v.parse::<usize>().ok()) {
             s.batch_size = v.clamp(10, 35);
+        }
+        if let Some(v) = env_map.get("HISTORY_MAX_ITEMS").and_then(|v| v.parse::<usize>().ok()) {
+            s.history_max_items = v.clamp(1, 50);
         }
 
         s
@@ -105,6 +110,7 @@ impl RuntimeSettings {
             phase2_min_age_days: self.phase2_min_age_days,
             duplicate_min_mb: self.duplicate_min_mb,
             batch_size: self.batch_size,
+            history_max_items: self.history_max_items,
         }
     }
 
@@ -133,6 +139,7 @@ impl RuntimeSettings {
         self.phase2_min_age_days = req.phase2_min_age_days;
         self.duplicate_min_mb = req.duplicate_min_mb.max(1);
         self.batch_size = req.batch_size.clamp(10, 35);
+        self.history_max_items = req.history_max_items.clamp(1, 50);
 
         env_map.insert("GEMINI_MODEL".to_string(), self.model.clone());
         env_map.insert(
@@ -160,6 +167,10 @@ impl RuntimeSettings {
             self.duplicate_min_mb.to_string(),
         );
         env_map.insert("GEMINI_BATCH_SIZE".to_string(), self.batch_size.to_string());
+        env_map.insert(
+            "HISTORY_MAX_ITEMS".to_string(),
+            self.history_max_items.to_string(),
+        );
 
         write_env_map(&self.env_path, &env_map)
     }

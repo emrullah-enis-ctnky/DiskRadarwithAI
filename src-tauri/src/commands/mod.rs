@@ -16,8 +16,8 @@ use crate::export::write_report_to_file;
 use crate::folding::engine::{fold_tree, FoldResult};
 use crate::models::{
     AnalysisBatchEvent, AnalysisPhase, AppError, AppSettingsDto, CandidateItem, DiskInfo,
-    DuplicateGroup, PathValidationResult, ScanProgress, ScanStage, ScoredItem, TokenStats,
-    UpdateSettingsRequest,
+    DuplicateGroup, PathValidationResult, RiskLevel, ScanProgress, ScanStage, ScoredItem,
+    TokenStats, UpdateSettingsRequest,
 };
 use crate::queue::phase1::{build_phase1_queue, Phase1Config};
 use crate::queue::phase2::{build_phase2_queue, Phase2Config};
@@ -67,6 +67,8 @@ pub struct ScanSummaryResponse {
     pub skipped_errors: u64,
     pub duration_ms: u64,
     pub phase1_items: Vec<ScoredItem>,
+    pub phase2_items: Vec<ScoredItem>,
+    pub duplicates: Vec<DuplicateGroup>,
     pub token_stats: TokenStats,
 }
 
@@ -76,6 +78,20 @@ pub struct Phase2Response {
     pub phase2_items: Vec<ScoredItem>,
     pub duplicates: Vec<DuplicateGroup>,
     pub token_stats: TokenStats,
+}
+
+/// Önerilen sıralama: GÜVENLİ (büyükten küçüğe) → İNCELE (büyükten küçüğe) → DOKUNMA (büyükten küçüğe).
+fn sort_recommended(items: &mut [ScoredItem]) {
+    items.sort_by(|a, b| {
+        let rank = |r: RiskLevel| match r {
+            RiskLevel::Guvenli => 0u8,
+            RiskLevel::Incele => 1u8,
+            RiskLevel::Dokunma => 2u8,
+        };
+        rank(a.risk_level)
+            .cmp(&rank(b.risk_level))
+            .then_with(|| b.size_bytes.cmp(&a.size_bytes))
+    });
 }
 
 #[tauri::command]
@@ -218,6 +234,22 @@ pub async fn start_scan(
     let candidates = build_phase1_queue(&tree, &fold, &phase1_cfg);
     let phase1_node_indices: HashSet<u32> = candidates.iter().map(|c| c.node_idx).collect();
 
+    let phase2_cfg = Phase2Config {
+        min_old_file_bytes: 10 * 1024 * 1024,
+        max_file_bytes: settings.phase1_min_file_mb * 1024 * 1024,
+        min_age_days: settings.phase2_min_age_days,
+        min_remnant_bytes: 5 * 1024 * 1024,
+        max_candidates: 250,
+    };
+    let p2_start_id = (candidates.len() as u32) + 1;
+    let phase2_candidates = build_phase2_queue(
+        &tree,
+        &fold,
+        &phase1_node_indices,
+        p2_start_id,
+        &phase2_cfg,
+    );
+
     let _ = app.emit(
         "scan://progress",
         ScanProgress {
@@ -231,8 +263,8 @@ pub async fn start_scan(
         },
     );
 
-    // 2) Token optimizasyonlu AI / Yerel Yedek Analiz
-    let (mut scored_items, token_stats) = analyze_candidates(
+    // 2) Faz 1 + Faz 2 AI / Yerel Yedek Analiz
+    let (mut scored_items, mut token_stats) = analyze_candidates(
         candidates,
         AnalysisPhase::Phase1,
         &settings,
@@ -243,11 +275,58 @@ pub async fn start_scan(
     .await
     .map_err(String::from)?;
 
-    scored_items.sort_by(|a, b| {
-        b.priority_score
-            .cmp(&a.priority_score)
-            .then_with(|| b.size_bytes.cmp(&a.size_bytes))
-    });
+    let (mut phase2_items, p2_stats) = analyze_candidates(
+        phase2_candidates,
+        AnalysisPhase::Phase2,
+        &settings,
+        &state.cache,
+        &cancel_flag,
+        &app,
+    )
+    .await
+    .map_err(String::from)?;
+
+    token_stats.estimated_input_tokens += p2_stats.estimated_input_tokens;
+    token_stats.estimated_output_tokens += p2_stats.estimated_output_tokens;
+    token_stats.tokens_saved_locally += p2_stats.tokens_saved_locally;
+    token_stats.items_preclassified += p2_stats.items_preclassified;
+    token_stats.items_cached += p2_stats.items_cached;
+    token_stats.items_sent_to_ai += p2_stats.items_sent_to_ai;
+    token_stats.items_fallback += p2_stats.items_fallback;
+
+    // 3) İki aşamalı SHA-256 kopya tespiti (otomatik tek tarama içinde)
+    let _ = app.emit(
+        "scan://progress",
+        ScanProgress {
+            stage: ScanStage::Duplicates,
+            scanned_files: tree.total_files,
+            scanned_dirs: tree.total_dirs,
+            total_bytes: tree.total_bytes,
+            skipped_errors: tree.skipped_errors,
+            current_path: target_path.clone(),
+            elapsed_ms: tree.duration_ms,
+        },
+    );
+
+    let dup_min_bytes = settings.duplicate_min_mb * 1024 * 1024;
+    let app_dup = app.clone();
+    let cancel_dup = Arc::clone(&cancel_flag);
+    let tree = Arc::new(tree);
+    let tree_for_dup = Arc::clone(&tree);
+    let duplicates = tokio::task::spawn_blocking(move || {
+        find_duplicates(&tree_for_dup, dup_min_bytes, cancel_dup, |progress| {
+            let _ = app_dup.emit("duplicates://progress", progress);
+        })
+    })
+    .await
+    .map_err(|e| format!("Kopya tespit görevi hatası: {e}"))?
+    .map_err(String::from)?;
+
+    let tree = Arc::try_unwrap(tree)
+        .map_err(|_| "Tarama ağacı sahipliği geri alınamadı".to_string())?;
+
+    sort_recommended(&mut scored_items);
+    sort_recommended(&mut phase2_items);
 
     let summary = ScanSummaryResponse {
         target_path: target_path.clone(),
@@ -258,6 +337,8 @@ pub async fn start_scan(
         skipped_errors: tree.skipped_errors,
         duration_ms: tree.duration_ms,
         phase1_items: scored_items.clone(),
+        phase2_items: phase2_items.clone(),
+        duplicates: duplicates.clone(),
         token_stats: token_stats.clone(),
     };
 
@@ -271,8 +352,8 @@ pub async fn start_scan(
         fold,
         phase1_node_indices,
         phase1_items: scored_items,
-        phase2_items: Vec::new(),
-        duplicates: Vec::new(),
+        phase2_items,
+        duplicates,
         token_stats,
     });
 

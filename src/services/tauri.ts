@@ -85,6 +85,7 @@ export async function getSettings(): Promise<AppSettingsDto> {
       phase2MinAgeDays: 180,
       duplicateMinMb: 1,
       batchSize: 30,
+      historyMaxItems: 10,
     };
   }
   return invoke<AppSettingsDto>("get_settings");
@@ -105,6 +106,7 @@ export async function updateSettings(
       phase2MinAgeDays: req.phase2MinAgeDays,
       duplicateMinMb: req.duplicateMinMb,
       batchSize: req.batchSize,
+      historyMaxItems: req.historyMaxItems,
     };
   }
   return invoke<AppSettingsDto>("update_settings", { req });

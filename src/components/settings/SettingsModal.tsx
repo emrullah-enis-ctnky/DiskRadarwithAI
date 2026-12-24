@@ -31,7 +31,9 @@ export function SettingsModal({
   const [phase1DirMb, setPhase1DirMb] = useState(settings.phase1MinDirMb);
   const [phase2AgeDays, setPhase2AgeDays] = useState(settings.phase2MinAgeDays);
   const [dupMinMb, setDupMinMb] = useState(settings.duplicateMinMb);
-  const [batchSize, setBatchSize] = useState(settings.batchSize);
+  const [historyMaxItems, setHistoryMaxItems] = useState(
+    settings.historyMaxItems ?? 10,
+  );
 
   const [saving, setSaving] = useState(false);
   const [testMsg, setTestMsg] = useState<string | null>(null);
@@ -52,7 +54,8 @@ export function SettingsModal({
         phase1MinDirMb: Number(phase1DirMb),
         phase2MinAgeDays: Number(phase2AgeDays),
         duplicateMinMb: Number(dupMinMb),
-        batchSize: Number(batchSize),
+        batchSize: settings.batchSize,
+        historyMaxItems: Math.max(1, Math.min(50, Number(historyMaxItems) || 10)),
       });
       setApiKeyInput("");
       setTestMsg("Ayarlar şifreli .env dosyasına kaydedildi.");
@@ -205,26 +208,25 @@ export function SettingsModal({
             />
           </div>
           <div className="field-group">
-            <label className="field-label">Paket (10–35) / Kopya Min (MB)</label>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <input
-                type="number"
-                className="input"
-                style={{ width: "50%" }}
-                min={10}
-                max={35}
-                value={batchSize}
-                onChange={(e) => setBatchSize(Number(e.target.value))}
-              />
-              <input
-                type="number"
-                className="input"
-                style={{ width: "50%" }}
-                min={1}
-                value={dupMinMb}
-                onChange={(e) => setDupMinMb(Number(e.target.value))}
-              />
-            </div>
+            <label className="field-label">Geçmiş Tarama Sayısı (1–50)</label>
+            <input
+              type="number"
+              className="input"
+              min={1}
+              max={50}
+              value={historyMaxItems}
+              onChange={(e) => setHistoryMaxItems(Number(e.target.value))}
+            />
+          </div>
+          <div className="field-group">
+            <label className="field-label">Kopya Min. Boyut (MB)</label>
+            <input
+              type="number"
+              className="input"
+              min={1}
+              value={dupMinMb}
+              onChange={(e) => setDupMinMb(Number(e.target.value))}
+            />
           </div>
         </div>
 

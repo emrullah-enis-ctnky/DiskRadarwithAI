@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Moon, Radar, Settings, Sun } from "lucide-react";
+import { Clock, Moon, Radar, Settings, Sun } from "lucide-react";
 
 import { DashboardView } from "./components/dashboard/DashboardView";
 import { DiskSelector } from "./components/disk/DiskSelector";
+import { HistoryModal } from "./components/modals/HistoryModal";
+import { NoApiKeyModal } from "./components/modals/NoApiKeyModal";
 import { ScanProgressView } from "./components/scan/ScanProgressView";
 import { SettingsModal } from "./components/settings/SettingsModal";
 import {
@@ -16,7 +18,6 @@ import {
   pickExportPath,
   pickFolder,
   revealInFolder,
-  runPhase2,
   startScan,
   testGeminiConnection,
   updateSettings,
@@ -27,6 +28,7 @@ import type {
   DiskInfo,
   DuplicateGroup,
   ExportFormat,
+  ScanHistoryEntry,
   ScanProgress,
   ScanSummaryResponse,
   ScoredItem,
@@ -34,6 +36,9 @@ import type {
 } from "./types";
 
 type ThemeMode = "dark" | "light";
+
+const HISTORY_STORAGE_KEY = "diskradar-history";
+const SKIP_NO_API_WARNING_KEY = "diskradar-skip-no-api-warning";
 
 function getInitialTheme(): ThemeMode {
   try {
@@ -43,6 +48,33 @@ function getInitialTheme(): ThemeMode {
     // ignore storage errors
   }
   return "dark";
+}
+
+function loadHistory(): ScanHistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(entries: ScanHistoryEntry[]): void {
+  try {
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function shouldSkipNoApiWarning(): boolean {
+  try {
+    return localStorage.getItem(SKIP_NO_API_WARNING_KEY) === "true";
+  } catch {
+    return false;
+  }
 }
 
 export default function App() {
@@ -60,12 +92,15 @@ export default function App() {
   const [phase1Items, setPhase1Items] = useState<ScoredItem[]>([]);
   const [phase2Items, setPhase2Items] = useState<ScoredItem[]>([]);
   const [duplicates, setDuplicates] = useState<DuplicateGroup[]>([]);
-  const [phase2Loaded, setPhase2Loaded] = useState(false);
-  const [phase2Running, setPhase2Running] = useState(false);
 
   const [settings, setSettings] = useState<AppSettingsDto | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [noApiWarningOpen, setNoApiWarningOpen] = useState(false);
+  const [history, setHistory] = useState<ScanHistoryEntry[]>(loadHistory);
   const [toast, setToast] = useState<string | null>(null);
+
+  const historyLimit = settings?.historyMaxItems ?? 10;
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -91,7 +126,14 @@ export default function App() {
 
   useEffect(() => {
     void refreshDisks();
-    void getSettings().then(setSettings);
+    void getSettings().then((loaded) => {
+      setSettings(loaded);
+      setHistory((prev) => {
+        const trimmed = prev.slice(0, loaded.historyMaxItems || 10);
+        saveHistory(trimmed);
+        return trimmed;
+      });
+    });
 
     let unlistenScan: (() => void) | undefined;
     let unlistenBatch: (() => void) | undefined;
@@ -130,7 +172,7 @@ export default function App() {
     }
   };
 
-  const handleStartScan = async () => {
+  const executeScan = async () => {
     setValidationError(null);
     const check = await validateTargetPath(selectedPath);
     if (!check.allowed) {
@@ -143,13 +185,34 @@ export default function App() {
     setPhase1Items([]);
     setPhase2Items([]);
     setDuplicates([]);
-    setPhase2Loaded(false);
     setBatchInfo(null);
 
     try {
       const res = await startScan(check.normalizedPath);
       setSummary(res);
       setPhase1Items(res.phase1Items);
+      setPhase2Items(res.phase2Items);
+      setDuplicates(res.duplicates);
+
+      const safeBytes = [...res.phase1Items, ...res.phase2Items]
+        .filter((i) => i.riskLevel === "GÜVENLİ")
+        .reduce((acc, i) => acc + i.sizeBytes, 0);
+
+      const entry: ScanHistoryEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        scannedAt: new Date().toISOString(),
+        targetPath: res.targetPath,
+        totalBytes: res.totalBytes,
+        safeBytes,
+        totalFiles: res.totalFiles,
+        summary: res,
+      };
+
+      setHistory((prev) => {
+        const next = [entry, ...prev].slice(0, historyLimit);
+        saveHistory(next);
+        return next;
+      });
     } catch (err) {
       setValidationError(String(err));
     } finally {
@@ -157,19 +220,24 @@ export default function App() {
     }
   };
 
-  const handleRunPhase2 = async () => {
-    setPhase2Running(true);
-    try {
-      const res = await runPhase2();
-      setPhase2Items(res.phase2Items);
-      setDuplicates(res.duplicates);
-      setPhase2Loaded(true);
-      showToast("Kopya ve artık analizi tamamlandı.");
-    } catch (err) {
-      showToast(`Faz 2 hatası: ${String(err)}`);
-    } finally {
-      setPhase2Running(false);
+  const handleRequestScan = () => {
+    if (settings && !settings.hasApiKey && !shouldSkipNoApiWarning()) {
+      setNoApiWarningOpen(true);
+      return;
     }
+    void executeScan();
+  };
+
+  const handleContinueWithoutAi = (dontShowAgain: boolean) => {
+    if (dontShowAgain) {
+      try {
+        localStorage.setItem(SKIP_NO_API_WARNING_KEY, "true");
+      } catch {
+        // ignore
+      }
+    }
+    setNoApiWarningOpen(false);
+    void executeScan();
   };
 
   const handleExport = async (format: ExportFormat) => {
@@ -186,12 +254,47 @@ export default function App() {
   const handleSaveSettings = async (req: UpdateSettingsRequest) => {
     const updated = await updateSettings(req);
     setSettings(updated);
+    setHistory((prev) => {
+      const trimmed = prev.slice(0, updated.historyMaxItems || 10);
+      saveHistory(trimmed);
+      return trimmed;
+    });
+  };
+
+  const handleSelectHistory = (entry: ScanHistoryEntry) => {
+    setSummary(entry.summary);
+    setPhase1Items(entry.summary.phase1Items);
+    setPhase2Items(entry.summary.phase2Items ?? []);
+    setDuplicates(entry.summary.duplicates ?? []);
+    setHistoryOpen(false);
+  };
+
+  const handleDeleteHistory = (id: string) => {
+    setHistory((prev) => {
+      const next = prev.filter((e) => e.id !== id);
+      saveHistory(next);
+      return next;
+    });
+  };
+
+  const handleClearHistory = () => {
+    setHistory([]);
+    saveHistory([]);
   };
 
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
+        <div
+          className="brand"
+          style={{ cursor: "pointer" }}
+          onClick={() => {
+            if (!scanning) {
+              setSummary(null);
+              setProgress(null);
+            }
+          }}
+        >
           <span className="brand-icon">
             <Radar size={18} />
           </span>
@@ -199,6 +302,14 @@ export default function App() {
         </div>
 
         <div className="topbar-actions">
+          <button
+            className="btn"
+            onClick={() => setHistoryOpen(true)}
+            disabled={scanning}
+          >
+            <Clock size={14} />
+            <span>Geçmiş{history.length > 0 ? ` (${history.length})` : ""}</span>
+          </button>
           <button
             className="btn btn-icon"
             onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
@@ -230,9 +341,6 @@ export default function App() {
             phase1Items={phase1Items}
             phase2Items={phase2Items}
             duplicates={duplicates}
-            phase2Loaded={phase2Loaded}
-            phase2Running={phase2Running}
-            onRunPhase2={() => void handleRunPhase2()}
             onCopyPath={(p) => {
               void copyPath(p);
               showToast("Yol panoya kopyalandı.");
@@ -256,10 +364,32 @@ export default function App() {
             }}
             onPickFolder={() => void handlePickFolder()}
             onRefresh={() => void refreshDisks()}
-            onStartScan={() => void handleStartScan()}
+            onStartScan={handleRequestScan}
           />
         )}
       </main>
+
+      {noApiWarningOpen && (
+        <NoApiKeyModal
+          onOpenSettings={() => {
+            setNoApiWarningOpen(false);
+            setSettingsOpen(true);
+          }}
+          onContinueWithoutAi={handleContinueWithoutAi}
+          onClose={() => setNoApiWarningOpen(false)}
+        />
+      )}
+
+      {historyOpen && (
+        <HistoryModal
+          entries={history}
+          maxItems={historyLimit}
+          onSelect={handleSelectHistory}
+          onDelete={handleDeleteHistory}
+          onClearAll={handleClearHistory}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
 
       {settingsOpen && settings && (
         <SettingsModal

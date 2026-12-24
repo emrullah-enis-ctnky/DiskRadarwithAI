@@ -45,7 +45,7 @@ pub fn try_deterministic_preclassify(item: &CandidateItem) -> Option<AiAssessmen
         _ => (
             "Önbellek",
             "Bilinen uygulama/sistem önbellek klasörü; otomatik yeniden oluşturulabilir.",
-            "Silmeden önce ilgili uygulamanın kapalı olduğundan emin olun.",
+            "",
         ),
     };
 
