@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Moon, Radar, Settings, ShieldCheck, Sun } from "lucide-react";
+import { Moon, Radar, Settings, Sun } from "lucide-react";
 
 import { DashboardView } from "./components/dashboard/DashboardView";
 import { DiskSelector } from "./components/disk/DiskSelector";
@@ -30,21 +30,10 @@ import type {
   ScanProgress,
   ScanSummaryResponse,
   ScoredItem,
-  TokenStats,
   UpdateSettingsRequest,
 } from "./types";
 
 type ThemeMode = "dark" | "light";
-
-const EMPTY_STATS: TokenStats = {
-  estimatedInputTokens: 0,
-  estimatedOutputTokens: 0,
-  tokensSavedLocally: 0,
-  itemsPreclassified: 0,
-  itemsCached: 0,
-  itemsSentToAi: 0,
-  itemsFallback: 0,
-};
 
 function getInitialTheme(): ThemeMode {
   try {
@@ -71,7 +60,6 @@ export default function App() {
   const [phase1Items, setPhase1Items] = useState<ScoredItem[]>([]);
   const [phase2Items, setPhase2Items] = useState<ScoredItem[]>([]);
   const [duplicates, setDuplicates] = useState<DuplicateGroup[]>([]);
-  const [tokenStats, setTokenStats] = useState<TokenStats>(EMPTY_STATS);
   const [phase2Loaded, setPhase2Loaded] = useState(false);
   const [phase2Running, setPhase2Running] = useState(false);
 
@@ -114,7 +102,6 @@ export default function App() {
 
     void onAnalysisBatch((ev) => {
       setBatchInfo({ current: ev.batchIndex, total: ev.totalBatches });
-      setTokenStats(ev.tokenStats);
       if (ev.phase === "phase1") {
         setPhase1Items((prev) => [...prev, ...ev.items]);
       } else {
@@ -157,14 +144,12 @@ export default function App() {
     setPhase2Items([]);
     setDuplicates([]);
     setPhase2Loaded(false);
-    setTokenStats(EMPTY_STATS);
     setBatchInfo(null);
 
     try {
       const res = await startScan(check.normalizedPath);
       setSummary(res);
       setPhase1Items(res.phase1Items);
-      setTokenStats(res.tokenStats);
     } catch (err) {
       setValidationError(String(err));
     } finally {
@@ -178,9 +163,8 @@ export default function App() {
       const res = await runPhase2();
       setPhase2Items(res.phase2Items);
       setDuplicates(res.duplicates);
-      setTokenStats(res.tokenStats);
       setPhase2Loaded(true);
-      showToast("Faz 2 ve kopya analizi tamamlandı.");
+      showToast("Kopya ve artık analizi tamamlandı.");
     } catch (err) {
       showToast(`Faz 2 hatası: ${String(err)}`);
     } finally {
@@ -215,10 +199,6 @@ export default function App() {
         </div>
 
         <div className="topbar-actions">
-          <div className="badge-readonly">
-            <ShieldCheck size={14} />
-            <span>Salt Okunur</span>
-          </div>
           <button
             className="btn btn-icon"
             onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
@@ -250,7 +230,6 @@ export default function App() {
             phase1Items={phase1Items}
             phase2Items={phase2Items}
             duplicates={duplicates}
-            tokenStats={tokenStats}
             phase2Loaded={phase2Loaded}
             phase2Running={phase2Running}
             onRunPhase2={() => void handleRunPhase2()}

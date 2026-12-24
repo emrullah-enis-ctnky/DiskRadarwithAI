@@ -162,13 +162,40 @@ pub fn is_hard_blocked_str(raw: &str) -> Option<BlockReason> {
         }
     }
 
-    // 3) Herhangi bir sürücü/mount altında yer alan $Recycle.Bin veya System Volume Information
+    // 3) Herhangi bir sürücü veya Linux'ta bağlı Windows diski (/mnt/windows/...) içindeki
+    //    kritik Windows sistem yolları ve kök sistem dosyaları
     for seg in lower.split('/') {
         if seg == "$recycle.bin" {
             return Some(BlockReason::WindowsSystemPath("$recycle.bin"));
         }
         if seg == "system volume information" {
             return Some(BlockReason::WindowsSystemPath("system volume information"));
+        }
+        if matches!(
+            seg,
+            "pagefile.sys" | "hiberfil.sys" | "swapfile.sys" | "bootmgr" | "bootnxt"
+        ) {
+            return Some(BlockReason::WindowsRootSystemFile("pagefile.sys/hiberfil.sys"));
+        }
+    }
+
+    // Linux'ta /mnt/<disk>/ veya /media/<user>/<disk>/ altında bağlı Windows bölümü koruması
+    if lower.starts_with("/mnt/") || lower.starts_with("/media/") || lower.starts_with("/run/media/")
+    {
+        let segments: Vec<&str> = lower.split('/').filter(|s| !s.is_empty()).collect();
+        // /mnt/<vol>/<first_dir> (indeks 2) veya /media/<user>/<vol>/<first_dir> (indeks 3)
+        let mount_depth = if lower.starts_with("/mnt/") { 2 } else { 3 };
+        if let Some(&first_dir) = segments.get(mount_depth) {
+            if matches!(
+                first_dir,
+                "windows"
+                    | "program files"
+                    | "program files (x86)"
+                    | "recovery"
+                    | "perflogs"
+            ) {
+                return Some(BlockReason::WindowsSystemPath("mounted-windows-system"));
+            }
         }
     }
 
@@ -248,6 +275,14 @@ mod tests {
             is_hard_blocked_str("/home/enis/../etc/shadow"),
             Some(BlockReason::PathTraversal)
         );
+    }
+
+    #[test]
+    fn blocks_mounted_windows_system_paths_on_linux() {
+        assert!(is_hard_blocked_str("/mnt/windows/Windows/System32").is_some());
+        assert!(is_hard_blocked_str("/mnt/windows/Program Files/Epic Games").is_some());
+        assert!(is_hard_blocked_str("/mnt/windows/pagefile.sys").is_some());
+        assert!(is_hard_blocked_str("/mnt/windows/Users/enisc/Downloads").is_none());
     }
 
     #[test]

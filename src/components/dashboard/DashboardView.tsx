@@ -4,10 +4,8 @@ import {
   Copy,
   Download,
   File,
-  FileCode2,
   Folder,
   FolderOpen,
-  Layers,
   Search,
 } from "lucide-react";
 import type {
@@ -16,22 +14,14 @@ import type {
   RiskLevel,
   ScanSummaryResponse,
   ScoredItem,
-  TokenStats,
 } from "../../types";
-import {
-  formatAge,
-  formatBytes,
-  formatDuration,
-  formatSourceLabel,
-} from "../../utils/format";
-import { StorageCharts } from "../charts/StorageCharts";
+import { formatAge, formatBytes } from "../../utils/format";
 
 interface DashboardViewProps {
   summary: ScanSummaryResponse;
   phase1Items: ScoredItem[];
   phase2Items: ScoredItem[];
   duplicates: DuplicateGroup[];
-  tokenStats: TokenStats;
   phase2Loaded: boolean;
   phase2Running: boolean;
   onRunPhase2: () => void;
@@ -42,7 +32,7 @@ interface DashboardViewProps {
 }
 
 type TabKey = "phase1" | "phase2" | "duplicates";
-type SortKey = "size" | "priority" | "age" | "importance";
+type SortKey = "size" | "priority" | "age";
 
 function splitPathParts(fullPath: string): { name: string; parent: string } {
   const normalized = fullPath.replace(/\\/g, "/").replace(/\/+$/, "");
@@ -59,7 +49,6 @@ export function DashboardView({
   phase1Items,
   phase2Items,
   duplicates,
-  tokenStats,
   phase2Loaded,
   phase2Running,
   onRunPhase2,
@@ -70,10 +59,9 @@ export function DashboardView({
 }: DashboardViewProps) {
   const [activeTab, setActiveTab] = useState<TabKey>("phase1");
   const [riskFilter, setRiskFilter] = useState<RiskLevel | "ALL">("ALL");
-  const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
-  // Varsayılan sıralama: Boyuta göre büyükten küçüğe
   const [sortBy, setSortBy] = useState<SortKey>("size");
+  const [exportOpen, setExportOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<ScoredItem | null>(
     () =>
       [...phase1Items].sort((a, b) => b.sizeBytes - a.sizeBytes)[0] ?? null,
@@ -87,22 +75,13 @@ export function DashboardView({
 
   const activeItems = activeTab === "phase1" ? phase1Items : phase2Items;
 
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const i of activeItems) set.add(i.category);
-    return Array.from(set).sort();
-  }, [activeItems]);
-
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return activeItems
       .filter((item) => {
         if (riskFilter !== "ALL" && item.riskLevel !== riskFilter) return false;
-        if (categoryFilter !== "ALL" && item.category !== categoryFilter)
-          return false;
         if (q) {
-          const hay =
-            `${item.path} ${item.category} ${item.reasonTr}`.toLowerCase();
+          const hay = `${item.path} ${item.category}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -115,30 +94,28 @@ export function DashboardView({
             return b.priorityScore - a.priorityScore || b.sizeBytes - a.sizeBytes;
           case "age":
             return b.ageDays - a.ageDays || b.sizeBytes - a.sizeBytes;
-          case "importance":
-            return a.importanceScore - b.importanceScore || b.sizeBytes - a.sizeBytes;
         }
       });
-  }, [activeItems, riskFilter, categoryFilter, search, sortBy]);
+  }, [activeItems, riskFilter, search, sortBy]);
 
-  const safeReclaimBytes = useMemo(
-    () =>
-      allItems
-        .filter((i) => i.riskLevel === "GÜVENLİ")
-        .reduce((acc, i) => acc + i.sizeBytes, 0),
-    [allItems],
-  );
-  const reviewBytes = useMemo(
-    () =>
-      allItems
-        .filter((i) => i.riskLevel === "İNCELE")
-        .reduce((acc, i) => acc + i.sizeBytes, 0),
-    [allItems],
-  );
+  const { safeBytes, reviewBytes, keepBytes } = useMemo(() => {
+    let safe = 0;
+    let review = 0;
+    let keep = 0;
+    for (const i of allItems) {
+      if (i.riskLevel === "GÜVENLİ") safe += i.sizeBytes;
+      else if (i.riskLevel === "İNCELE") review += i.sizeBytes;
+      else keep += i.sizeBytes;
+    }
+    return { safeBytes: safe, reviewBytes: review, keepBytes: keep };
+  }, [allItems]);
+
   const dupWastedBytes = useMemo(
     () => duplicates.reduce((acc, g) => acc + g.wastedBytes, 0),
     [duplicates],
   );
+
+  const totalBarBytes = Math.max(1, safeBytes + reviewBytes + keepBytes);
 
   const handleCopy = (path: string) => {
     onCopyPath(path);
@@ -155,74 +132,135 @@ export function DashboardView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: "19px", fontWeight: 700, letterSpacing: "-0.02em" }}>
-            {summary.targetPath}
-          </h1>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "6px" }}>
-            <span className="chip">
-              {summary.totalFiles.toLocaleString("tr-TR")} dosya
-            </span>
-            <span className="chip">{formatDuration(summary.durationMs)}</span>
-            {tokenStats.tokensSavedLocally > 0 && (
-              <span className="chip">
-                ~{tokenStats.tokensSavedLocally.toLocaleString("tr-TR")} token tasarrufu
+      {/* Tek, sade üst özet kartı */}
+      <section className="card" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
+          <div>
+            <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
+              {summary.targetPath}
+            </div>
+            <div style={{ display: "flex", alignItems: "baseline", gap: "14px", marginTop: "2px", flexWrap: "wrap" }}>
+              <span style={{ fontSize: "26px", fontWeight: 700, letterSpacing: "-0.03em" }}>
+                {formatBytes(summary.totalBytes)}
               </span>
-            )}
+              <span style={{ fontSize: "13px", color: "var(--green)", fontWeight: 600 }}>
+                {formatBytes(safeBytes)} güvenle temizlenebilir
+              </span>
+              <span style={{ fontSize: "13px", color: "var(--amber)", fontWeight: 500 }}>
+                {formatBytes(reviewBytes)} incelenebilir
+              </span>
+              {phase2Loaded && dupWastedBytes > 0 && (
+                <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
+                  {formatBytes(dupWastedBytes)} kopya
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", position: "relative" }}>
+            <div style={{ position: "relative" }}>
+              <button className="btn" onClick={() => setExportOpen((o) => !o)}>
+                <Download size={14} />
+                <span>Rapor Al</span>
+              </button>
+              {exportOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: "calc(100% + 6px)",
+                    background: "var(--bg-surface)",
+                    border: "1px solid var(--border-strong)",
+                    borderRadius: "var(--radius-md)",
+                    boxShadow: "var(--shadow-md)",
+                    padding: "6px",
+                    minWidth: "170px",
+                    zIndex: 30,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "4px",
+                  }}
+                >
+                  <button
+                    className="btn"
+                    style={{ border: "none", justifyContent: "flex-start" }}
+                    onClick={() => {
+                      setExportOpen(false);
+                      onExport("html");
+                    }}
+                  >
+                    HTML Raporu (.html)
+                  </button>
+                  <button
+                    className="btn"
+                    style={{ border: "none", justifyContent: "flex-start" }}
+                    onClick={() => {
+                      setExportOpen(false);
+                      onExport("markdown");
+                    }}
+                  >
+                    Markdown (.md)
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button className="btn btn-primary" onClick={onNewScan}>
+              <span>Yeni Tarama</span>
+            </button>
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <button className="btn" onClick={() => onExport("markdown")}>
-            <Download size={14} />
-            <span>.md</span>
-          </button>
-          <button className="btn" onClick={() => onExport("html")}>
-            <FileCode2 size={14} />
-            <span>.html</span>
-          </button>
-          <button className="btn btn-primary" onClick={onNewScan}>
-            <span>Yeni Tarama</span>
-          </button>
+        {/* Tek ince görsel dağılım çubuğu */}
+        <div
+          style={{
+            display: "flex",
+            height: "8px",
+            borderRadius: "999px",
+            overflow: "hidden",
+            background: "var(--bg-base)",
+            gap: "2px",
+          }}
+        >
+          {safeBytes > 0 && (
+            <div
+              style={{
+                width: `${(safeBytes / totalBarBytes) * 100}%`,
+                background: "var(--green)",
+                borderRadius: "999px",
+              }}
+            />
+          )}
+          {reviewBytes > 0 && (
+            <div
+              style={{
+                width: `${(reviewBytes / totalBarBytes) * 100}%`,
+                background: "var(--amber)",
+                borderRadius: "999px",
+              }}
+            />
+          )}
+          {keepBytes > 0 && (
+            <div
+              style={{
+                width: `${(keepBytes / totalBarBytes) * 100}%`,
+                background: "var(--red)",
+                borderRadius: "999px",
+              }}
+            />
+          )}
         </div>
-      </div>
+      </section>
 
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <div className="kpi-label">Toplam Boyut</div>
-          <div className="kpi-value">{formatBytes(summary.totalBytes)}</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Güvenli Alan</div>
-          <div className="kpi-value" style={{ color: "var(--green)" }}>
-            {formatBytes(safeReclaimBytes)}
-          </div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">İncelenecek</div>
-          <div className="kpi-value" style={{ color: "var(--amber)" }}>
-            {formatBytes(reviewBytes)}
-          </div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Kopya Kazancı</div>
-          <div className="kpi-value">
-            {phase2Loaded ? formatBytes(dupWastedBytes) : "—"}
-          </div>
-        </div>
-      </div>
-
-      <StorageCharts items={allItems} />
-
+      {/* Ana dosya listesi ve detay */}
       <section className="card">
         <div className="tabs-bar">
           <div className="segmented">
@@ -230,13 +268,13 @@ export function DashboardView({
               className={`tab-btn ${activeTab === "phase1" ? "active" : ""}`}
               onClick={() => setActiveTab("phase1")}
             >
-              Büyükler ({phase1Items.length})
+              Büyük Dosyalar ({phase1Items.length})
             </button>
             <button
               className={`tab-btn ${activeTab === "phase2" ? "active" : ""}`}
               onClick={() => setActiveTab("phase2")}
             >
-              Küçükler & Artıklar ({phase2Items.length})
+              Küçük Artıklar ({phase2Items.length})
             </button>
             <button
               className={`tab-btn ${activeTab === "duplicates" ? "active" : ""}`}
@@ -253,7 +291,7 @@ export function DashboardView({
               disabled={phase2Running}
             >
               <span>
-                {phase2Running ? "Derin tarama sürüyor..." : "Faz 2 & Kopyaları Tara"}
+                {phase2Running ? "Taranıyor..." : "Kopyaları & Artıkları Tara"}
               </span>
             </button>
           )}
@@ -263,11 +301,11 @@ export function DashboardView({
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {!phase2Loaded ? (
               <p style={{ color: "var(--text-secondary)", fontSize: "13px", padding: "12px 0" }}>
-                Kopya dosyaları bulmak için sağ üstteki <strong>Faz 2 &amp; Kopyaları Tara</strong> düğmesine basın.
+                Aynı dosyaların kopyalarını bulmak için <strong>Kopyaları &amp; Artıkları Tara</strong> butonuna tıklayın.
               </p>
             ) : duplicates.length === 0 ? (
               <p style={{ color: "var(--text-secondary)", fontSize: "13px", padding: "12px 0" }}>
-                Eşik üstü birebir kopya bulunamadı.
+                Kopya dosya bulunamadı.
               </p>
             ) : (
               duplicates.map((group) => (
@@ -292,7 +330,7 @@ export function DashboardView({
                       {group.paths.length} kopya · {formatBytes(group.fileSize)}
                     </strong>
                     <span style={{ color: "var(--green)", fontWeight: 600 }}>
-                      +{formatBytes(group.wastedBytes)} kazanç
+                      +{formatBytes(group.wastedBytes)} alan açılır
                     </span>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -346,7 +384,7 @@ export function DashboardView({
                   style={{ width: "100%", paddingLeft: "34px" }}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Ara..."
+                  placeholder="Dosya veya klasör ara..."
                 />
               </div>
 
@@ -355,7 +393,7 @@ export function DashboardView({
                 value={riskFilter}
                 onChange={(e) => setRiskFilter(e.target.value as RiskLevel | "ALL")}
               >
-                <option value="ALL">Tüm Riskler</option>
+                <option value="ALL">Tümü</option>
                 <option value="GÜVENLİ">Güvenli</option>
                 <option value="İNCELE">İncele</option>
                 <option value="DOKUNMA">Dokunma</option>
@@ -363,26 +401,12 @@ export function DashboardView({
 
               <select
                 className="select"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-              >
-                <option value="ALL">Tüm Kategoriler</option>
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                className="select"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortKey)}
               >
-                <option value="size">Boyut (Büyükten Küçüğe)</option>
-                <option value="priority">Öncelik Puanı</option>
-                <option value="age">Yaş (En Eski)</option>
-                <option value="importance">En Düşük Önem</option>
+                <option value="size">Büyükten Küçüğe</option>
+                <option value="priority">Önerilen Sıra</option>
+                <option value="age">En Eski</option>
               </select>
             </div>
 
@@ -392,9 +416,8 @@ export function DashboardView({
                   <thead>
                     <tr>
                       <th>Boyut</th>
-                      <th>Öğe</th>
-                      <th>Risk</th>
-                      <th>Kategori</th>
+                      <th>Dosya / Klasör</th>
+                      <th>Durum</th>
                       <th></th>
                     </tr>
                   </thead>
@@ -402,7 +425,7 @@ export function DashboardView({
                     {filteredItems.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={5}
+                          colSpan={4}
                           style={{
                             textAlign: "center",
                             padding: "28px",
@@ -426,7 +449,7 @@ export function DashboardView({
                               {formatBytes(item.sizeBytes)}
                             </td>
                             <td>
-                              <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                                 {item.itemType === "folded_dir" ? (
                                   <Folder size={15} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
                                 ) : (
@@ -448,9 +471,6 @@ export function DashboardView({
                               <span className={`risk-pill ${riskClass(item.riskLevel)}`}>
                                 {item.riskLevel}
                               </span>
-                            </td>
-                            <td style={{ color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
-                              {item.category}
                             </td>
                             <td>
                               <div
@@ -499,12 +519,12 @@ export function DashboardView({
                         {selectedItem.riskLevel}
                       </span>
                       <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-                        Öncelik <strong>{selectedItem.priorityScore}/100</strong>
+                        {selectedItem.category} · {formatAge(selectedItem.ageDays)}
                       </span>
                     </div>
 
                     <div>
-                      <div style={{ fontSize: "18px", fontWeight: 700 }}>
+                      <div style={{ fontSize: "22px", fontWeight: 700, letterSpacing: "-0.02em" }}>
                         {formatBytes(selectedItem.sizeBytes)}
                       </div>
                       <div
@@ -513,7 +533,7 @@ export function DashboardView({
                           fontSize: "11px",
                           color: "var(--text-secondary)",
                           wordBreak: "break-all",
-                          marginTop: "6px",
+                          marginTop: "8px",
                           padding: "8px 10px",
                           background: "var(--bg-surface)",
                           borderRadius: "var(--radius-sm)",
@@ -524,24 +544,9 @@ export function DashboardView({
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
-                        gap: "8px",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      <div>Yaş: <strong style={{ color: "var(--text-primary)" }}>{formatAge(selectedItem.ageDays)}</strong></div>
-                      <div>Önem: <strong style={{ color: "var(--text-primary)" }}>{selectedItem.importanceScore}/10</strong></div>
-                      <div>Dosya: <strong style={{ color: "var(--text-primary)" }}>{selectedItem.fileCount.toLocaleString("tr-TR")}</strong></div>
-                      <div>Kaynak: <strong style={{ color: "var(--text-primary)" }}>{formatSourceLabel(selectedItem.source)}</strong></div>
-                    </div>
-
-                    <div style={{ fontSize: "13px", lineHeight: 1.55 }}>
+                    <p style={{ fontSize: "13px", lineHeight: 1.55 }}>
                       {selectedItem.reasonTr}
-                    </div>
+                    </p>
 
                     <div
                       style={{
@@ -554,9 +559,6 @@ export function DashboardView({
                         lineHeight: 1.5,
                       }}
                     >
-                      <strong style={{ color: "var(--text-primary)", display: "block", marginBottom: "2px" }}>
-                        Kontrol İpucu
-                      </strong>
                       {selectedItem.checkTipTr}
                     </div>
 
@@ -580,10 +582,9 @@ export function DashboardView({
                     </div>
                   </div>
                 ) : (
-                  <div style={{ textAlign: "center", padding: "28px 12px", color: "var(--text-muted)" }}>
-                    <Layers size={22} style={{ marginBottom: "8px" }} />
-                    <p style={{ fontSize: "13px" }}>Detay için bir satır seçin.</p>
-                  </div>
+                  <p style={{ textAlign: "center", padding: "24px 8px", fontSize: "13px", color: "var(--text-muted)" }}>
+                    Detay için bir dosya seçin.
+                  </p>
                 )}
               </aside>
             </div>
