@@ -1,0 +1,50 @@
+[package]
+name = "diskradar-ai"
+version = "0.1.0"
+description = "Privacy-first, read-only, AI-powered disk analysis assistant"
+authors = ["Emrullah Enis Çetinkaya"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.78"
+
+[lib]
+name = "diskradar_ai_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.2", features = [] }
+
+[dependencies]
+# Tauri v2 & minimal read-only plugins
+tauri = { version = "2.5", features = [] }
+tauri-plugin-clipboard-manager = "2.2"
+tauri-plugin-dialog = "2.2"
+tauri-plugin-opener = "2.2"
+
+# Multi-core scanning, disk discovery & SHA-256 deduplication
+jwalk = "0.8"
+rayon = "1.10"
+sysinfo = "0.34"
+sha2 = "0.10"
+
+# Gemini REST client (rustls-tls: zero OpenSSL dependency)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# Encrypted .env secret management (pure Rust, zero OpenSSL)
+dotenvy = "0.15"
+aes-gcm = "0.10"
+argon2 = "0.5"
+zeroize = { version = "1.8", features = ["derive"] }
+base64 = "0.22"
+rand = "0.8"
+
+# Async runtime, serialization, time & paths
+tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "sync", "time"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6.0"
+
+[dev-dependencies]
+tempfile = "3.19"

@@ -1,0 +1,28 @@
+use serde::Serialize;
+
+#[derive(Debug, Serialize)]
+pub struct AppInfo {
+    pub name: &'static str,
+    pub version: &'static str,
+    pub mode: &'static str,
+}
+
+#[tauri::command]
+fn ping() -> AppInfo {
+    AppInfo {
+        name: "DiskRadar AI",
+        version: env!("CARGO_PKG_VERSION"),
+        mode: "read-only-v1",
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![ping])
+        .run(tauri::generate_context!())
+        .expect("error while running DiskRadar AI");
+}
