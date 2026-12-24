@@ -76,7 +76,7 @@ pub struct GeminiClient {
 impl GeminiClient {
     pub fn new() -> Result<Self, AppError> {
         let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(28))
+            .timeout(Duration::from_secs(60))
             .build()
             .map_err(|e| AppError::Ai(format!("HTTP istemcisi başlatılamadı: {e}")))?;
         Ok(Self { http })
@@ -228,10 +228,10 @@ impl GeminiClient {
 
         let prompt = build_compact_batch_prompt(batch);
         let est_in = estimate_tokens(&prompt);
-        // Thinking token'ları da maxOutputTokens'a dahil olduğu için JSON'un kesilmesini önle
-        let max_output_tokens: u32 = 8192;
+        // Tek büyük JSON yanıtında yüzlerce öğe + thinking kesilmeden dönebilsin
+        let max_output_tokens: u32 = 32768;
 
-        // Hızlı yanıt için Faz 2'de thinking kapalı/düşük; Faz 1'de kullanıcının seçimi
+        // Kullanıcının seçtiği thinking seviyesini koru
         let effective_thinking = match (phase, thinking_level) {
             (AnalysisPhase::Phase2, _) => "low",
             (_, lvl) => lvl,
@@ -310,18 +310,17 @@ impl GeminiClient {
                 }
                 Ok(resp)
                     if resp.status() == StatusCode::TOO_MANY_REQUESTS
-                        || resp.status().is_server_error() =>
+                        || resp.status().is_server_error()
+                        || resp.status() == StatusCode::NOT_FOUND =>
                 {
                     let status = resp.status();
-                    // Free tier kota 429'unda önce 15 RPM / 500 RPD kotalı gemini-3.5-flash-lite modeline düş
-                    if status == StatusCode::TOO_MANY_REQUESTS
-                        && !tried_lite_fallback
-                        && active_model != "gemini-3.5-flash-lite"
-                    {
+                    // Birincil (kullanıcının seçtiği) model 429/404/5xx verirse ikincil olarak
+                    // gemini-3.5-flash-lite modeline otomatik geç
+                    if !tried_lite_fallback && active_model != "gemini-3.5-flash-lite" {
                         tried_lite_fallback = true;
                         active_model = "gemini-3.5-flash-lite".to_string();
                         include_thinking = false;
-                        sleep_cancellable(Duration::from_secs(2), cancel_flag).await?;
+                        sleep_cancellable(Duration::from_secs(1), cancel_flag).await?;
                         continue;
                     }
                     if attempt == MAX_RETRIES {

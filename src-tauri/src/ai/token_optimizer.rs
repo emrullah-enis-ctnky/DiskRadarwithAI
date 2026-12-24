@@ -126,11 +126,12 @@ pub fn partition_candidates(
 pub fn build_compact_batch_prompt(batch: &[CandidateItem]) -> String {
     let mut out = String::with_capacity(batch.len() * 96 + 380);
     out.push_str(
-        "Disk analiz uzmanısın. Her öğenin tam klasör yoluna ve dosya adına bakarak neye ait olduğunu akıllıca çıkar.\n\
+        "Disk analiz motorusun. Gevezelik etme, uzun cümle kurma. Her öğenin tam yoluna ve adına bakıp ne olduğunu çok kısa yaz.\n\
          Kurallar:\n\
-         - reason_tr: En fazla 15 kelime, son kullanıcı diliyle ne olduğunu söyle. Üst klasörlerden bağlam çıkar (örn: 'Apple cihaz yedeği (Backup klasöründe)', 'NVIDIA ekran kartı sürücü paketi', 'BeamNG.drive oyunu harita modu', 'Docker sanal disk görüntüsü'). Asla 'büyük dosya' gibi boş genelleme yazma.\n\
-         - check_tip_tr: Kısa, pratik kontrol ipucu (gerekmiyorsa boş string '').\n\
-         - category: Kısa Türkçe kategori (Önbellek, Arşiv, Kurulum Dosyası, Yedek, Oyun / Mod, Medya, Uygulama Verisi, Belge, Sistem/Sürücü vb.).\n\
+         - reason_tr: En fazla 3-7 kelime, sadece neyse o (örn: 'BeamNG.drive harita modu', 'NVIDIA sürücü kurulumu', 'Apple cihaz yedeği', 'Epic Games oyun paketi').\n\
+         - check_tip_tr: Çoğu öğede boş string '' bırak; sadece kritik bir uyarı varsa en fazla 6 kelime yaz.\n\
+         - category: Kısa Türkçe kategori (Arşiv, Oyun / Mod, Yedek, Kurulum Dosyası, Medya, Önbellek, Uygulama Verisi, Belge, Log / Geçici, Sürücü).\n\
+         - risk_level: GÜVENLİ (kesin gereksiz/yeniden üretilebilir), İNCELE (kullanıcı kontrol etmeli), DOKUNMA (kişisel/kritik).\n\
          Ön ekler: ~=/home/USER, %L=AppData\\Local, %R=AppData\\Roaming\n\
          Biçim: id|tür(F/D)|yol|MB|yaş_gün|dosya|uzantı\n",
     );
