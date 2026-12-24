@@ -27,6 +27,11 @@ jobs:
         with:
           components: clippy
 
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+
       - name: Install Linux Tauri dependencies
         if: runner.os == 'Linux'
         run: |
