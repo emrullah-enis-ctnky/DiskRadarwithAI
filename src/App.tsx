@@ -11,6 +11,7 @@ import { SettingsModal } from "./components/settings/SettingsModal";
 import {
   cancelScan,
   copyPath,
+  deleteItem,
   exportReport,
   finalizeScan,
   getSettings,
@@ -262,6 +263,33 @@ export default function App() {
     void executeScan();
   };
 
+  const handleDeletePath = async (path: string, permanent: boolean) => {
+    const res = await deleteItem(path, permanent);
+    const normDeleted = path.replace(/\\/g, "/");
+    const isRemoved = (p: string) => {
+      const n = p.replace(/\\/g, "/");
+      return n === normDeleted || n.startsWith(`${normDeleted}/`);
+    };
+
+    setPhase1Items((prev) => prev.filter((i) => !isRemoved(i.path)));
+    setPhase2Items((prev) => prev.filter((i) => !isRemoved(i.path)));
+    setDuplicates((prev) =>
+      prev
+        .map((g) => {
+          const remaining = g.paths.filter((p) => !isRemoved(p));
+          return {
+            ...g,
+            paths: remaining,
+            wastedBytes:
+              remaining.length >= 2 ? g.fileSize * (remaining.length - 1) : 0,
+          };
+        })
+        .filter((g) => g.paths.length >= 2),
+    );
+    showToast(res.message);
+    return res;
+  };
+
   const handleExport = async (format: ExportFormat) => {
     const savePath = await pickExportPath(format);
     if (!savePath) return;
@@ -368,6 +396,7 @@ export default function App() {
               showToast("Yol panoya kopyalandı.");
             }}
             onRevealPath={(p) => void revealInFolder(p)}
+            onDeletePath={handleDeletePath}
             onExport={(fmt) => void handleExport(fmt)}
             onNewScan={() => {
               setSummary(null);

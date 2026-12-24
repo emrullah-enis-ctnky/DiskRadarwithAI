@@ -48,6 +48,8 @@ pub fn run() {
             commands::start_scan,
             commands::cancel_scan,
             commands::run_phase2,
+            commands::list_tree_children,
+            commands::delete_item,
             commands::export_report,
         ])
         .run(tauri::generate_context!())

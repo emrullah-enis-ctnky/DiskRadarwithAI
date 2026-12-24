@@ -16,11 +16,11 @@ use crate::duplicates::hasher::find_duplicates;
 use crate::export::write_report_to_file;
 use crate::folding::engine::{fold_tree, FoldResult};
 use crate::models::{
-    AnalysisBatchEvent, AnalysisPhase, AppError, AppSettingsDto, CandidateItem, DiskInfo,
-    DuplicateGroup, PathValidationResult, RiskLevel, ScanProgress, ScanStage, ScoredItem,
-    TokenStats, UpdateSettingsRequest, VerifyApiKeyResponse,
+    AnalysisBatchEvent, AnalysisPhase, AppError, AppSettingsDto, CandidateItem, DeleteResultDto,
+    DiskInfo, DuplicateGroup, PathValidationResult, RiskLevel, ScanProgress, ScanStage, ScoredItem,
+    TokenStats, TreeEntryDto, UpdateSettingsRequest, VerifyApiKeyResponse,
 };
-use crate::queue::phase1::{build_phase1_queue, Phase1Config};
+use crate::queue::phase1::{build_phase1_queue, calc_age_days, Phase1Config};
 use crate::queue::phase2::{build_phase2_queue, Phase2Config};
 use crate::scanner::disks::list_real_disks;
 use crate::scanner::tree::ScanTree;
@@ -598,6 +598,123 @@ pub async fn run_phase2(
         duplicates,
         token_stats: total_stats,
     })
+}
+
+#[tauri::command]
+pub fn list_tree_children(
+    node_idx: Option<u32>,
+    state: State<'_, AppState>,
+) -> Result<Vec<TreeEntryDto>, String> {
+    let session_guard = state
+        .session
+        .lock()
+        .map_err(|_| "Oturum kilidi alınamadı".to_string())?;
+    let session = session_guard
+        .as_ref()
+        .ok_or_else(|| "Aktif bir tarama oturumu bulunamadı.".to_string())?;
+
+    let parent_idx = node_idx.unwrap_or(0) as usize;
+    let children = session
+        .tree
+        .children
+        .get(parent_idx)
+        .ok_or_else(|| "Geçersiz klasör düğümü.".to_string())?;
+
+    let now_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+
+    let mut entries: Vec<TreeEntryDto> = children
+        .iter()
+        .filter_map(|&idx| {
+            let node = session.tree.nodes.get(idx as usize)?;
+            let summary = session.fold.summaries.get(idx as usize)?;
+            let path_buf = session.tree.reconstruct_path(idx);
+            // Silinmiş öğeleri listeden gizle
+            if !path_buf.exists() {
+                return None;
+            }
+            let size_bytes = if node.is_dir {
+                summary.total_bytes
+            } else {
+                node.size_bytes
+            };
+            let file_count = if node.is_dir { summary.file_count } else { 1 };
+            let mtime = if node.is_dir {
+                summary.newest_mtime
+            } else {
+                node.mtime_secs
+            };
+            Some(TreeEntryDto {
+                node_idx: idx,
+                name: node.name.to_string(),
+                path: path_buf.to_string_lossy().to_string(),
+                is_dir: node.is_dir,
+                size_bytes,
+                file_count,
+                age_days: calc_age_days(now_secs, mtime),
+                extension: session.tree.extension_of(idx).to_string(),
+            })
+        })
+        .collect();
+
+    entries.sort_by_key(|e| std::cmp::Reverse(e.size_bytes));
+    Ok(entries)
+}
+
+/// Hard-Block güvenlik kalkanı arkasında güvenli silme komutu.
+/// Varsayılan olarak işletim sistemi Çöp Kutusuna taşır; yalnızca kullanıcı açıkça
+/// isterse kalıcı silme yapar.
+#[tauri::command]
+pub fn delete_item(path: String, permanent: bool) -> Result<DeleteResultDto, String> {
+    let trimmed = path.trim();
+    let target = Path::new(trimmed);
+
+    // 1) İlk Hard-Block doğrulaması
+    if let Some(reason) = is_hard_blocked(target) {
+        return Err(reason.message_tr());
+    }
+    if !target.exists() {
+        return Err("Silinmek istenen dosya veya klasör zaten mevcut değil.".to_string());
+    }
+
+    // 2) Symlink / TOCTOU kaçışına karşı canonicalize sonrası ikinci Hard-Block doğrulaması
+    let canonical = target
+        .canonicalize()
+        .map_err(|e| format!("Yol doğrulanamadı: {e}"))?;
+    if let Some(reason) = is_hard_blocked(&canonical) {
+        return Err(reason.message_tr());
+    }
+
+    // Kök dizin silme koruması
+    if canonical.parent().is_none() {
+        return Err("Disk kök dizini güvenlik nedeniyle silinemez.".to_string());
+    }
+
+    if permanent {
+        if canonical.is_dir() {
+            std::fs::remove_dir_all(&canonical).map_err(|e| format!("Klasör silinemedi: {e}"))?;
+        } else {
+            std::fs::remove_file(&canonical).map_err(|e| format!("Dosya silinemedi: {e}"))?;
+        }
+        Ok(DeleteResultDto {
+            path: trimmed.to_string(),
+            permanent: true,
+            message: "Öğe kalıcı olarak silindi.".to_string(),
+        })
+    } else {
+        trash::delete(&canonical).map_err(|e| {
+            format!(
+                "Çöp kutusuna taşınamadı ({e}). Bu disk çöp kutusunu desteklemiyorsa kalıcı silme seçeneğini kullanabilirsiniz."
+            )
+        })?;
+        Ok(DeleteResultDto {
+            path: trimmed.to_string(),
+            permanent: false,
+            message: "Öğe çöp kutusuna taşındı.".to_string(),
+        })
+    }
 }
 
 #[tauri::command]

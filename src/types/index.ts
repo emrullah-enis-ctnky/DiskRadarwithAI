@@ -182,4 +182,21 @@ export interface VerifyApiKeyResponse {
   models: GeminiModelInfo[];
 }
 
+export interface TreeEntryDto {
+  nodeIdx: number;
+  name: string;
+  path: string;
+  isDir: boolean;
+  sizeBytes: number;
+  fileCount: number;
+  ageDays: number;
+  extension: string;
+}
+
+export interface DeleteResultDto {
+  path: string;
+  permanent: boolean;
+  message: string;
+}
+
 export type ExportFormat = "markdown" | "html";

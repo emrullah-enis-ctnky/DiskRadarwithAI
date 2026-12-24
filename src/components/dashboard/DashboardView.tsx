@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Download, FolderOpen, Radar, Search, Sparkles } from "lucide-react";
+import { Check, Copy, Download, FolderOpen, Radar, Search, Sparkles, Trash2 } from "lucide-react";
 import type {
+  DeleteResultDto,
   DuplicateGroup,
   ExportFormat,
   RiskLevel,
   ScanSummaryResponse,
   ScoredItem,
+  TreeEntryDto,
 } from "../../types";
 import { formatAge, formatBytes } from "../../utils/format";
 import { CustomSelect } from "../common/CustomSelect";
 import { ItemIcon } from "../common/ItemIcon";
+import { ConfirmDeleteModal } from "../modals/ConfirmDeleteModal";
+import { AllFilesTreeView } from "./AllFilesTreeView";
 import { FileTreeView } from "./FileTreeView";
 
 interface DashboardViewProps {
@@ -19,11 +23,12 @@ interface DashboardViewProps {
   duplicates: DuplicateGroup[];
   onCopyPath: (path: string) => void;
   onRevealPath: (path: string) => void;
+  onDeletePath: (path: string, permanent: boolean) => Promise<DeleteResultDto>;
   onExport: (format: ExportFormat) => void;
   onNewScan: () => void;
 }
 
-type TabKey = "phase1" | "phase2" | "duplicates";
+type TabKey = "phase1" | "phase2" | "duplicates" | "all_files";
 type SortKey = "recommended" | "size" | "age";
 
 function riskRank(risk: RiskLevel): number {
@@ -53,6 +58,7 @@ export function DashboardView({
   duplicates,
   onCopyPath,
   onRevealPath,
+  onDeletePath,
   onExport,
   onNewScan,
 }: DashboardViewProps) {
@@ -66,11 +72,67 @@ export function DashboardView({
     () => [...phase1Items].sort(compareRecommended)[0] ?? null,
   );
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
+  const [deletedPaths, setDeletedPaths] = useState<Set<string>>(() => new Set());
+  const [deleteTarget, setDeleteTarget] = useState<ScoredItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedItem([...phase1Items].sort(compareRecommended)[0] ?? null);
     setActiveTab("phase1");
-  }, [summary, phase1Items]);
+    setDeletedPaths(new Set());
+  }, [summary]);
+
+  const handleSelectTreeEntry = (entry: TreeEntryDto) => {
+    const existing = allItems.find((i) => i.path === entry.path);
+    if (existing) {
+      setSelectedItem(existing);
+      return;
+    }
+    setSelectedItem({
+      id: -1 * (entry.nodeIdx + 1),
+      path: entry.path,
+      maskedPath: entry.path,
+      itemType: entry.isDir ? "folded_dir" : "file",
+      phase: "phase1",
+      sizeBytes: entry.sizeBytes,
+      ageDays: entry.ageDays,
+      fileCount: entry.fileCount,
+      topExtensions: entry.extension ? [entry.extension] : [],
+      riskLevel: "İNCELE",
+      importanceScore: 5,
+      category: entry.isDir ? "Klasör" : entry.extension ? entry.extension.toUpperCase() : "Dosya",
+      reasonTr: entry.isDir
+        ? `${entry.fileCount.toLocaleString("tr-TR")} dosya içeren klasör.`
+        : "Disk ağacındaki dosya.",
+      checkTipTr: "",
+      priorityScore: 0,
+      source: "local_fallback",
+    });
+  };
+
+  const handleConfirmDelete = async (permanent: boolean) => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeletePath(deleteTarget.path, permanent);
+      const removedPath = deleteTarget.path;
+      setDeletedPaths((prev) => {
+        const next = new Set(prev);
+        next.add(removedPath);
+        return next;
+      });
+      if (selectedItem?.path === removedPath) {
+        setSelectedItem(null);
+      }
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(String(err));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const allItems = useMemo(
     () => [...phase1Items, ...phase2Items],
@@ -291,6 +353,12 @@ export function DashboardView({
             >
               Kopyalar ({duplicates.length})
             </button>
+            <button
+              className={`tab-btn ${activeTab === "all_files" ? "active" : ""}`}
+              onClick={() => setActiveTab("all_files")}
+            >
+              Tüm Dosyalar
+            </button>
           </div>
         </div>
 
@@ -384,40 +452,56 @@ export function DashboardView({
                 />
               </div>
 
-              <CustomSelect
-                minWidth={135}
-                value={riskFilter}
-                options={[
-                  { value: "ALL", label: "Tümü" },
-                  { value: "GÜVENLİ", label: "Güvenli" },
-                  { value: "İNCELE", label: "İncele" },
-                  { value: "DOKUNMA", label: "Dokunma" },
-                ]}
-                onChange={(val) => setRiskFilter(val as RiskLevel | "ALL")}
-              />
+              {activeTab !== "all_files" && (
+                <>
+                  <CustomSelect
+                    minWidth={135}
+                    value={riskFilter}
+                    options={[
+                      { value: "ALL", label: "Tümü" },
+                      { value: "GÜVENLİ", label: "Güvenli" },
+                      { value: "İNCELE", label: "İncele" },
+                      { value: "DOKUNMA", label: "Dokunma" },
+                    ]}
+                    onChange={(val) => setRiskFilter(val as RiskLevel | "ALL")}
+                  />
 
-              <CustomSelect
-                minWidth={170}
-                value={sortBy}
-                options={[
-                  { value: "recommended", label: "Önerilen Sıra" },
-                  { value: "size", label: "Büyükten Küçüğe" },
-                  { value: "age", label: "En Eski" },
-                ]}
-                onChange={(val) => setSortBy(val as SortKey)}
-              />
+                  <CustomSelect
+                    minWidth={170}
+                    value={sortBy}
+                    options={[
+                      { value: "recommended", label: "Önerilen Sıra" },
+                      { value: "size", label: "Büyükten Küçüğe" },
+                      { value: "age", label: "En Eski" },
+                    ]}
+                    onChange={(val) => setSortBy(val as SortKey)}
+                  />
+                </>
+              )}
             </div>
 
             <div className="split-layout">
               <div className="scroll-pane">
-                <FileTreeView
-                  items={filteredItems}
-                  selectedItemId={selectedItem?.id ?? null}
-                  copiedPath={copiedPath}
-                  onSelectItem={setSelectedItem}
-                  onCopyPath={handleCopy}
-                  onRevealPath={onRevealPath}
-                />
+                {activeTab === "all_files" ? (
+                  <AllFilesTreeView
+                    deletedPaths={deletedPaths}
+                    selectedPath={selectedItem?.path ?? null}
+                    copiedPath={copiedPath}
+                    searchQuery={search}
+                    onSelectEntry={handleSelectTreeEntry}
+                    onCopyPath={handleCopy}
+                    onRevealPath={onRevealPath}
+                  />
+                ) : (
+                  <FileTreeView
+                    items={filteredItems}
+                    selectedItemId={selectedItem?.id ?? null}
+                    copiedPath={copiedPath}
+                    onSelectItem={setSelectedItem}
+                    onCopyPath={handleCopy}
+                    onRevealPath={onRevealPath}
+                  />
+                )}
               </div>
 
               <aside className="detail-panel">
@@ -515,6 +599,18 @@ export function DashboardView({
                         <span>Klasörde Aç</span>
                       </button>
                     </div>
+
+                    <button
+                      className="btn btn-danger"
+                      style={{ width: "100%" }}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(selectedItem);
+                      }}
+                    >
+                      <Trash2 size={14} />
+                      <span>Sil</span>
+                    </button>
                   </div>
                 ) : (
                   <p style={{ textAlign: "center", padding: "24px 8px", fontSize: "13px", color: "var(--text-muted)" }}>
@@ -526,6 +622,16 @@ export function DashboardView({
           </>
         )}
       </section>
+
+      {deleteTarget && (
+        <ConfirmDeleteModal
+          item={deleteTarget}
+          deleting={deleting}
+          errorMsg={deleteError}
+          onConfirm={(perm) => void handleConfirmDelete(perm)}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }

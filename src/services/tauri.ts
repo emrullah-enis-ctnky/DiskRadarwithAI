@@ -8,6 +8,7 @@ import type {
   AnalysisBatchEvent,
   AppInfo,
   AppSettingsDto,
+  DeleteResultDto,
   DiskInfo,
   DuplicateProgress,
   ExportFormat,
@@ -16,6 +17,7 @@ import type {
   PreparedScanResponse,
   ScanProgress,
   ScanSummaryResponse,
+  TreeEntryDto,
   UpdateSettingsRequest,
   VerifyApiKeyResponse,
 } from "../types";
@@ -163,6 +165,22 @@ export async function cancelScan(): Promise<void> {
 
 export async function runPhase2(): Promise<Phase2Response> {
   return invoke<Phase2Response>("run_phase2");
+}
+
+export async function listTreeChildren(
+  nodeIdx?: number | null,
+): Promise<TreeEntryDto[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<TreeEntryDto[]>("list_tree_children", {
+    nodeIdx: nodeIdx ?? null,
+  });
+}
+
+export async function deleteItem(
+  path: string,
+  permanent: boolean,
+): Promise<DeleteResultDto> {
+  return invoke<DeleteResultDto>("delete_item", { path, permanent });
 }
 
 export async function exportReport(
