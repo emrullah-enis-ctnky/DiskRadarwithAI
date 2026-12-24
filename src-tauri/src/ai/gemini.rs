@@ -11,7 +11,8 @@ use crate::ai::fallback::score_locally;
 use crate::ai::schema::response_json_schema;
 use crate::ai::token_optimizer::{build_compact_batch_prompt, estimate_tokens};
 use crate::models::{
-    AiAssessment, AnalysisPhase, AnalysisSource, AppError, CandidateItem, RiskLevel, TokenStats,
+    AiAssessment, AnalysisPhase, AnalysisSource, AppError, CandidateItem, GeminiModelInfo,
+    RiskLevel, TokenStats,
 };
 
 const GEMINI_API_BASE: &str = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -52,6 +53,19 @@ struct RawAiItem {
     check_tip_tr: String,
 }
 
+#[derive(Debug, Deserialize)]
+struct GeminiModelsListResponse {
+    models: Option<Vec<GeminiModelRaw>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GeminiModelRaw {
+    name: String,
+    display_name: Option<String>,
+    supported_generation_methods: Option<Vec<String>>,
+}
+
 pub struct GeminiClient {
     http: reqwest::Client,
 }
@@ -63,6 +77,74 @@ impl GeminiClient {
             .build()
             .map_err(|e| AppError::Ai(format!("HTTP istemcisi başlatılamadı: {e}")))?;
         Ok(Self { http })
+    }
+
+    /// API anahtarını doğrular ve bu anahtarla erişilebilir `generateContent` destekli
+    /// Gemini modellerini doğrudan API'den çeker.
+    pub async fn fetch_available_models(
+        &self,
+        api_key: &str,
+    ) -> Result<Vec<GeminiModelInfo>, AppError> {
+        let url = format!("{GEMINI_API_BASE}?pageSize=100");
+        let resp = self
+            .http
+            .get(&url)
+            .header("x-goog-api-key", api_key)
+            .send()
+            .await
+            .map_err(|e| AppError::Ai(format!("Bağlantı hatası: {e}")))?;
+
+        if !resp.status().is_success() {
+            let status = resp.status();
+            if status == StatusCode::UNAUTHORIZED
+                || status == StatusCode::FORBIDDEN
+                || status == StatusCode::BAD_REQUEST
+            {
+                return Err(AppError::Ai(
+                    "API anahtarı geçersiz veya yetkisiz.".to_string(),
+                ));
+            }
+            return Err(AppError::Ai(format!("API hatası ({status})")));
+        }
+
+        let parsed: GeminiModelsListResponse = resp
+            .json()
+            .await
+            .map_err(|e| AppError::Ai(format!("Model listesi okunamadı: {e}")))?;
+
+        let mut models: Vec<GeminiModelInfo> = parsed
+            .models
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|m| {
+                let supports_gen = m
+                    .supported_generation_methods
+                    .as_deref()
+                    .unwrap_or(&[])
+                    .iter()
+                    .any(|method| method == "generateContent");
+                let id = m.name.strip_prefix("models/").unwrap_or(&m.name);
+                supports_gen && id.starts_with("gemini") && !id.contains("embedding")
+            })
+            .map(|m| {
+                let id = m
+                    .name
+                    .strip_prefix("models/")
+                    .unwrap_or(&m.name)
+                    .to_string();
+                let display_name = m.display_name.unwrap_or_else(|| id.clone());
+                GeminiModelInfo { id, display_name }
+            })
+            .collect();
+
+        models.sort_by(|a, b| a.id.cmp(&b.id));
+        if models.is_empty() {
+            return Err(AppError::Ai(
+                "Bu API anahtarıyla kullanılabilir Gemini modeli bulunamadı.".to_string(),
+            ));
+        }
+
+        Ok(models)
     }
 
     /// Ayarlar ekranından hızlı bağlantı ve model doğrulama testi.

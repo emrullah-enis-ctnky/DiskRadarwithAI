@@ -41,6 +41,7 @@ pub fn run() {
             commands::validate_target_path,
             commands::get_settings,
             commands::update_settings,
+            commands::verify_and_list_models,
             commands::test_gemini_connection,
             commands::start_scan,
             commands::cancel_scan,

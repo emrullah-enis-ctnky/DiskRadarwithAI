@@ -19,9 +19,9 @@ import {
   pickFolder,
   revealInFolder,
   startScan,
-  testGeminiConnection,
   updateSettings,
   validateTargetPath,
+  verifyAndListModels,
 } from "./services/tauri";
 import type {
   AppSettingsDto,
@@ -395,7 +395,7 @@ export default function App() {
         <SettingsModal
           settings={settings}
           onSave={handleSaveSettings}
-          onTestConnection={testGeminiConnection}
+          onVerifyKey={verifyAndListModels}
           onClose={() => setSettingsOpen(false)}
         />
       )}

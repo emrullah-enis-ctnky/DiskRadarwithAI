@@ -16,6 +16,7 @@ import type {
   ScanProgress,
   ScanSummaryResponse,
   UpdateSettingsRequest,
+  VerifyApiKeyResponse,
 } from "../types";
 
 export function isTauriRuntime(): boolean {
@@ -110,6 +111,24 @@ export async function updateSettings(
     };
   }
   return invoke<AppSettingsDto>("update_settings", { req });
+}
+
+export async function verifyAndListModels(
+  apiKey?: string | null,
+): Promise<VerifyApiKeyResponse> {
+  if (!isTauriRuntime()) {
+    return {
+      message: "Bağlantı doğrulandı (önizleme)",
+      models: [
+        { id: "gemini-helium", displayName: "Gemini Helium" },
+        { id: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash" },
+        { id: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro" },
+      ],
+    };
+  }
+  return invoke<VerifyApiKeyResponse>("verify_and_list_models", {
+    apiKey: apiKey?.trim() || null,
+  });
 }
 
 export async function testGeminiConnection(): Promise<string> {

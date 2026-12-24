@@ -17,7 +17,7 @@ use crate::folding::engine::{fold_tree, FoldResult};
 use crate::models::{
     AnalysisBatchEvent, AnalysisPhase, AppError, AppSettingsDto, CandidateItem, DiskInfo,
     DuplicateGroup, PathValidationResult, RiskLevel, ScanProgress, ScanStage, ScoredItem,
-    TokenStats, UpdateSettingsRequest,
+    TokenStats, UpdateSettingsRequest, VerifyApiKeyResponse,
 };
 use crate::queue::phase1::{build_phase1_queue, Phase1Config};
 use crate::queue::phase2::{build_phase2_queue, Phase2Config};
@@ -166,6 +166,38 @@ pub fn update_settings(
         .map_err(|_| "Ayar kilidi alınamadı".to_string())?;
     settings.update_from_request(req).map_err(String::from)?;
     Ok(settings.to_dto())
+}
+
+#[tauri::command]
+pub async fn verify_and_list_models(
+    api_key: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<VerifyApiKeyResponse, String> {
+    let key_to_use = match api_key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty()) {
+        Some(raw) => raw,
+        None => {
+            let settings = state
+                .settings
+                .lock()
+                .map_err(|_| "Ayar kilidi alınamadı".to_string())?;
+            settings
+                .load_api_key()
+                .map_err(String::from)?
+                .ok_or_else(|| "Lütfen önce bir Gemini API anahtarı girin.".to_string())?
+                .to_string()
+        }
+    };
+
+    let client = GeminiClient::new().map_err(String::from)?;
+    let models = client
+        .fetch_available_models(&key_to_use)
+        .await
+        .map_err(String::from)?;
+
+    Ok(VerifyApiKeyResponse {
+        message: format!("Bağlantı doğrulandı ({} model hazır)", models.len()),
+        models,
+    })
 }
 
 #[tauri::command]

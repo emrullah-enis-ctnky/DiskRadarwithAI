@@ -158,4 +158,14 @@ export interface UpdateSettingsRequest {
   historyMaxItems: number;
 }
 
+export interface GeminiModelInfo {
+  id: string;
+  displayName: string;
+}
+
+export interface VerifyApiKeyResponse {
+  message: string;
+  models: GeminiModelInfo[];
+}
+
 export type ExportFormat = "markdown" | "html";

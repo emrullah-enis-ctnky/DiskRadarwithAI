@@ -191,6 +191,20 @@ pub struct AnalysisBatchEvent {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct GeminiModelInfo {
+    pub id: String,
+    pub display_name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VerifyApiKeyResponse {
+    pub message: String,
+    pub models: Vec<GeminiModelInfo>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AppSettingsDto {
     pub has_api_key: bool,
     pub api_key_preview: Option<String>,
