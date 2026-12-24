@@ -135,7 +135,7 @@ export function DashboardView({
         : "risk-dokunma";
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+    <div className="dashboard-shell">
       <section className="card summary-sticky">
         <div
           style={{
@@ -270,8 +270,8 @@ export function DashboardView({
           </div>
         )}
 
-      <section className="card">
-        <div className="tabs-bar">
+      <section className="card workspace-card">
+        <div className="tabs-bar" style={{ flexShrink: 0 }}>
           <div className="segmented">
             <button
               className={`tab-btn ${activeTab === "phase1" ? "active" : ""}`}
@@ -295,7 +295,10 @@ export function DashboardView({
         </div>
 
         {activeTab === "duplicates" ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          <div
+            className="scroll-pane"
+            style={{ display: "flex", flexDirection: "column", gap: "10px" }}
+          >
             {duplicates.length === 0 ? (
               <p style={{ color: "var(--text-secondary)", fontSize: "13px", padding: "12px 0" }}>
                 Kopya dosya bulunamadı.
@@ -360,7 +363,7 @@ export function DashboardView({
           </div>
         ) : (
           <>
-            <div className="filters-bar">
+            <div className="filters-bar" style={{ flexShrink: 0 }}>
               <div style={{ position: "relative", flex: 1, minWidth: "200px" }}>
                 <Search
                   size={14}
@@ -406,14 +409,16 @@ export function DashboardView({
             </div>
 
             <div className="split-layout">
-              <FileTreeView
-                items={filteredItems}
-                selectedItemId={selectedItem?.id ?? null}
-                copiedPath={copiedPath}
-                onSelectItem={setSelectedItem}
-                onCopyPath={handleCopy}
-                onRevealPath={onRevealPath}
-              />
+              <div className="scroll-pane">
+                <FileTreeView
+                  items={filteredItems}
+                  selectedItemId={selectedItem?.id ?? null}
+                  copiedPath={copiedPath}
+                  onSelectItem={setSelectedItem}
+                  onCopyPath={handleCopy}
+                  onRevealPath={onRevealPath}
+                />
+              </div>
 
               <aside className="detail-panel">
                 {selectedItem ? (
