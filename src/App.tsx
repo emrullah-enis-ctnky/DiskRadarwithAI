@@ -394,7 +394,6 @@ export default function App() {
       {pendingPrepared && (
         <ConfirmAiAnalysisModal
           prepared={pendingPrepared}
-          modelName={settings?.model ?? "Gemini"}
           onChooseAi={() => void runFinalize(true)}
           onChooseLocal={() => void runFinalize(false)}
           onCancel={() => {
