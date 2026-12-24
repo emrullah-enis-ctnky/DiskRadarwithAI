@@ -32,9 +32,9 @@ Traditional disk analyzers only tell you which folders take up gigabytes of spac
 - **Two-Phase Smart Analysis:**
   - **Phase 1 (Large Items):** Oversized individual files and folded large folders are analyzed and displayed immediately in the first pass.
   - **Phase 2 (Deep Cleanup — On-Demand):** Long-untouched small/medium files, suspicious installer/archive/log remnants, and exact duplicate files verified via two-stage **SHA-256** hashing.
-- **Privacy by Design:** File contents are never sent to AI. Only username-masked paths (`/home/USER/...`, `C:\Users\USER\...`) and metadata statistics leave the machine.
+- **Privacy by Design & Encrypted `.env`:** File contents are never sent to AI—only username-masked paths (`/home/USER/...`, `C:\Users\USER\...`) and metadata summaries leave the machine. API keys and sensitive config values are stored **encrypted (`AES-256-GCM`)** inside a `.gitignore`-protected `.env` file and decrypted strictly in Rust backend memory.
 - **Hybrid Prioritization (0–100):** AI provides semantic judgment only (risk level, importance score, category, concise rationale, and check tip), while the app deterministically computes the final 0–100 deletion priority.
-- **Quota-Safe & Offline-Resilient:** Candidates are sent in batches of 25–35 with automatic retry + backoff on `HTTP 429` rate limits, plus a local fallback scoring engine when the API is unavailable.
+- **Aggressive Token Optimization & Quota Resilience:** Designed for tight Gemini free-tier limits via zero-token local pre-classification of obvious caches, ultra-compact tabular payloads with path prefix aliases, output length caps, result caching, 25–35 item batching with `HTTP 429` retry + backoff, and a local offline fallback scorer.
 - **Interactive Dashboard & One-Click Export:** Live scan progress, dark-themed dashboard, visual charts, filters, and one-click export to **Markdown (`.md`)** and zero-dependency offline **HTML (`.html`)**.
 
 ### How It Works (4-Stage Funnel)
@@ -77,21 +77,26 @@ Critical OS paths are excluded from scanning and analysis by a dedicated central
 | **Linux** | `/proc`, `/sys`, `/dev`, `/usr`, `/boot`, `/bin`, `/sbin`, `/lib`, `/etc`, `/run` |
 | **Windows** | `Windows`, `Program Files`, `Program Files (x86)`, `System Volume Information`, `$Recycle.Bin`, `Recovery` |
 
-#### Privacy & Path Masking
+#### Privacy, Path Masking & Encrypted `.env`
 
 - File contents are **never** uploaded or shared with AI (scanning reads metadata only; Phase 2 duplicate verification hashes files strictly in local RAM streams).
 - Usernames are automatically masked before any payload is sent:
   - `/home/username/Downloads/setup.iso` → `/home/USER/Downloads/setup.iso`
   - `C:\Users\username\AppData\Local\Temp` → `C:\Users\USER\AppData\Local\Temp`
+- **Encrypted `.env` Secrets:** API keys (`GEMINI_API_KEY`) and sensitive parameters are stored exclusively in a `.gitignore`-protected `.env` file using authenticated **AES-256-GCM** encryption (`enc:v1:...`), decrypted only in Rust backend memory (`zeroize`-wiped after use), and never exposed to the frontend, logs, or exported reports.
 
 ### AI Analysis & Hybrid Prioritization
 
-#### Gemini API Integration
+#### Gemini API Integration & Token Optimization
 
 - **Default Model:** `gemini-helium` (`medium` thinking mode — compatible with the free API tier).
 - **Configurable Models:** Model and thinking level can be customized in settings (`gemini-3.5-flash-lite`, `gemini-4-neon` on paid plans, etc.).
 - **Structured JSON Output:** API responses are strictly enforced via a JSON schema.
-- **Resilience:** Batched in chunks of 25–35 items with automatic retry + backoff on `HTTP 429` rate limits and a built-in **local fallback scorer** when offline or out of quota.
+- **Multi-Layer Token Optimization (Tight Quota Protection):**
+  - **Zero-Token Local Pre-Classification:** Unambiguous known caches/build artifacts (`node_modules`, `target`, `.gradle`, shader cache, `Temp`, etc.) are scored locally without spending AI tokens, saving Gemini quota for ambiguous items.
+  - **Compact Payloads & Prefix Aliases:** Minified tabular rows (`id|type|path|mb|age|files|ext`) with short path aliases (`~`, `%L`, `%R`) cut input token usage by ~45–65%.
+  - **Tight Output & Thinking Budgets:** Capped `maxOutputTokens`, concise rationale/check-tip limits, and lighter thinking levels for bulk Phase 2 runs.
+  - **Caching & Adaptive Pacing:** Unchanged items are served from local cache; adaptive 25–35 item batching + proactive pacing prevent `HTTP 429` bursts, backed by retry + backoff and an automatic **local fallback scorer**.
 
 #### Hybrid Priority Formula (0–100)
 
@@ -111,7 +116,8 @@ The final **Deletion Priority (0–100)** is calculated deterministically inside
 | :--- | :--- | :--- |
 | **App Framework** | Tauri v2 | Single-package native desktop app for Windows & Linux |
 | **Backend** | Rust, `jwalk`, `rayon`, `sysinfo`, `sha2` | Parallel scanning, disk discovery, in-RAM folding, SHA-256 deduplication |
-| **Network / AI Client** | `reqwest` (`rustls-tls`), Gemini REST API | OpenSSL-free Structured JSON Output AI analysis |
+| **Security & Secrets** | `dotenvy`, `aes-gcm`, `argon2`, `zeroize` | Encrypted `.env` secret management & Hard-Block firewall (zero OpenSSL) |
+| **Network / AI Client** | `reqwest` (`rustls-tls`), Gemini REST API | OpenSSL-free Structured JSON Output AI analysis & token optimizer |
 | **Frontend** | React, TypeScript | Live scan tracking (Tauri events), dark dashboard, charts, filters |
 | **Export Engine** | Built-in Rust Report Generator | Detailed `.md` and zero-dependency offline `.html` reports |
 
@@ -143,7 +149,7 @@ The project is currently in its architectural design and v1.0 preparation stage.
 - **Tauri v2 system dependencies:**
   - **Linux:** WebKitGTK and standard build tools (`build-essential`, `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, etc.)
   - **Windows:** Visual Studio C++ Build Tools and WebView2 (pre-installed on Windows 10/11)
-- **Gemini API Key** (Optional — works offline via the local fallback scorer)
+- **Gemini API Key (Encrypted `.env`):** Stored encrypted in `.env` (see `.env.example`; optional — works offline via the local fallback scorer)
 
 ### License
 
@@ -172,9 +178,9 @@ Klasik disk analiz araçları size yalnızca hangi klasörün kaç GB yer kaplad
 - **İki Fazlı Akıllı Analiz:**
   - **Faz 1 (Büyükler):** Büyük tekil dosyalar ve katlanmış büyük klasörler ilk turda hemen ekrana gelir.
   - **Faz 2 (Derin Temizlik — İsteğe Bağlı):** Unutulmuş küçük/orta dosyalar, şüpheli kurulum/arşiv/log artıkları ve iki aşamalı **SHA-256** ile doğrulanmış birebir kopya dosyalar.
-- **Tasarım Gereği Gizlilik (Privacy-by-Design):** Dosya içerikleri asla okunup dışarı gönderilmez; AI'a yalnızca kullanıcı adı maskelenmiş (`/home/USER/...`, `C:\Users\USER\...`) yol ve istatistik özetleri gider.
+- **Tasarım Gereği Gizlilik ve Şifreli `.env`:** Dosya içerikleri asla AI'a gönderilmez; yalnızca kullanıcı adı maskelenmiş (`/home/USER/...`, `C:\Users\USER\...`) yol ve istatistik özetleri gider. API anahtarları ve hassas bilgiler `.gitignore` korumalı `.env` dosyasında **AES-256-GCM şifreli** tutulur ve yalnızca Rust backend belleğinde çözülür.
 - **Hibrit Önceliklendirme (0–100):** AI yalnızca anlamsal değerlendirme (`GÜVENLİ` / `İNCELE` / `DOKUNMA`, önem puanı, kategori, Türkçe gerekçe ve kontrol ipucu) üretir; nihai sıralamayı uygulama içi deterministik formül hesaplar.
-- **Kota Dostu & Çevrimdışı Dayanıklı:** 25–35'li paketleme, `429` hız limitlerinde otomatik bekleme/tekrar deneme (retry + backoff) ve API erişilemediğinde devreye giren yerel yedek puanlama motoru.
+- **Agresif Token Optimizasyonu & Kota Dayanıklılığı:** Sıkı Gemini ücretsiz plan kotaları için kesin bilinen önbelleklerde sıfır-token yerel ön eleme, yol kısaltmalı kompakt tabular payload, çıktı uzunluğu sınırı, önbellekleme, 25–35'li paketleme, `HTTP 429` retry + backoff ve yerel yedek puanlama motoru.
 - **İnteraktif Dashboard & Tek Tıkla Raporlama:** Canlı tarama takibi, karanlık tema, grafikler, gelişmiş filtreler ve harici bağımlılığı olmayan **Markdown (`.md`)** ile çevrimdışı **HTML (`.html`)** dışa aktarma.
 
 ### Nasıl Çalışır? (4 Aşamalı Huni)
@@ -217,21 +223,26 @@ Kritik sistem yolları daha tarama ve analiz aşamasında merkezi bir güvenlik 
 | **Linux** | `/proc`, `/sys`, `/dev`, `/usr`, `/boot`, `/bin`, `/sbin`, `/lib`, `/etc`, `/run` |
 | **Windows** | `Windows`, `Program Files`, `Program Files (x86)`, `System Volume Information`, `$Recycle.Bin`, `Recovery` |
 
-#### Gizlilik ve Veri Maskeleme
+#### Gizlilik, Veri Maskeleme ve Şifreli `.env`
 
 - Dosya içerikleri **asla** AI'a gönderilmez (taramada sadece metadata okunur; Faz 2 kopya doğrulamasında SHA-256 yalnızca yerel RAM akışında hesaplanır).
 - AI'a gönderilen yollar göndermeden önce otomatik anonimleştirilir:
   - `/home/kullanici_adi/Downloads/setup.iso` → `/home/USER/Downloads/setup.iso`
   - `C:\Users\kullanici_adi\AppData\Local\Temp` → `C:\Users\USER\AppData\Local\Temp`
+- **Şifreli `.env` Yönetimi:** API anahtarları (`GEMINI_API_KEY`) ve hassas yapılandırmalar `.gitignore` korumalı `.env` dosyasında **AES-256-GCM** ile şifrelenmiş (`enc:v1:...`) olarak tutulur; yalnızca Rust backend belleğinde çözülüp kullanım sonrası `zeroize` ile temizlenir, frontend'e, loglara veya raporlara asla sızdırılmaz.
 
 ### AI Analizi ve Hibrit Önceliklendirme
 
-#### Gemini API Entegrasyonu
+#### Gemini API Entegrasyonu ve Token Optimizasyonu
 
 - **Varsayılan Model:** `gemini-helium` (`medium` thinking modu — ücretsiz API planıyla uyumlu).
 - **Esnek Model Seçimi:** Ayarlardan model ve thinking seviyesi değiştirilebilir (`gemini-3.5-flash-lite`, ücretli planda `gemini-4-neon` vb.).
 - **Structured JSON Output:** Yanıtlar kesin JSON şemasıyla alınır; beklenmeyen biçimler elenir.
-- **Dayanıklılık:** 25–35 öğelik paketleme, `HTTP 429` durumunda otomatik retry + backoff ve API erişilemediğinde çalışan **yerel yedek puanlama** mekanizması.
+- **Çok Katmanlı Token Optimizasyonu (Sıkı Kota Koruması):**
+  - **Sıfır-Token Yerel Ön Eleme:** Kesin bilinen önbellek ve derleme artıkları (`node_modules`, `target`, `.gradle`, shader cache, `Temp` vb.) AI token'ı harcanmadan yerel puanlanır; Gemini kotası yalnızca belirsiz öğelere saklanır.
+  - **Kompakt Payload & Yol Kısaltmaları:** Sıkıştırılmış satır biçimi (`id|tür|yol|MB|yaş|dosya|uzantı`) ve ön ek kısaltmaları (`~`, `%L`, `%R`) ile girdi token tüketimi ~%45–65 azaltılır.
+  - **Sıkı Çıktı & Thinking Bütçesi:** `maxOutputTokens` tavanı, kısa gerekçe/ipucu sınırı ve toplu Faz 2 taramalarında daha hafif thinking seviyesi.
+  - **Önbellek & Akıllı Hız Dengeleme:** Değişmeyen öğeler yerel önbellekten gelir; 25–35'li paketleme, proaktif RPM/TPM dengeleme, `HTTP 429` retry + backoff ve **yerel yedek puanlama** ile kesintisiz çalışma sağlanır.
 
 #### Hibrit Öncelik Formülü (0–100)
 
@@ -251,7 +262,8 @@ Nihai **Silme Önceliği (0–100)** uygulamanın kendisinde deterministik olara
 | :--- | :--- | :--- |
 | **Uygulama Çatısı** | Tauri v2 | Windows ve Linux için tek paket / yerel masaüstü uygulaması |
 | **Backend** | Rust, `jwalk`, `rayon`, `sysinfo`, `sha2` | Paralel disk tarama, disk keşfi, RAM ağaç/katlama, SHA-256 kopya tespiti |
-| **Ağ / AI İstemcisi** | `reqwest` (`rustls-tls`), Gemini REST API | OpenSSL bağımlılığı olmadan Structured JSON Output ile AI analizi |
+| **Güvenlik & Gizli Bilgi** | `dotenvy`, `aes-gcm`, `argon2`, `zeroize` | Şifreli `.env` anahtar yönetimi ve Hard-Block güvenlik duvarı (OpenSSL'siz) |
+| **Ağ / AI İstemcisi** | `reqwest` (`rustls-tls`), Gemini REST API | OpenSSL bağımlılığı olmadan Structured JSON Output ile AI analizi ve token optimizasyonu |
 | **Frontend** | React, TypeScript | Canlı tarama takibi (Tauri events), karanlık tema dashboard, grafikler, filtreler |
 | **Dışa Aktarma** | Yerleşik Rust Rapor Üreteci | Detaylı `.md` ve sıfır bağımlılıklı çevrimdışı `.html` raporları |
 
@@ -283,7 +295,7 @@ Proje şu anda mimari tasarım ve v1.0 geliştirme hazırlığı aşamasındadı
 - **Tauri v2 sistem önkoşulları:**
   - **Linux:** WebKitGTK ve temel derleme araçları (`build-essential`, `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` vb.)
   - **Windows:** Visual Studio C++ Build Tools ve WebView2 (Windows 10/11'de yerleşik)
-- **Gemini API Anahtarı** (İsteğe bağlı — anahtar olmadan da yerel yedek puanlama ile çevrimdışı analiz yapılabilir)
+- **Gemini API Anahtarı (Şifreli `.env`):** `.env` dosyasında şifreli tutulur (bkz. `.env.example`; isteğe bağlı — anahtar olmadan da yerel yedek puanlama ile çevrimdışı analiz yapılabilir)
 
 ### Lisans
 
@@ -312,9 +324,9 @@ Klassische Speicheranalyse-Tools zeigen lediglich an, welche Ordner wie viele Gi
 - **Zweistufige intelligente Analyse:**
   - **Phase 1 (Große Einträge):** Große Einzeldateien und gefaltete Großordner werden im ersten Durchgang analysiert und sofort angezeigt.
   - **Phase 2 (Tiefenanalyse — Auf Abruf):** Lange ungenutzte kleine/mittlere Dateien, verdächtige Installations-, Archiv- und Log-Reste sowie über zweistufiges **SHA-256**-Hashing verifizierte exakte Duplikate.
-- **Privacy by Design:** Dateiinhalte werden niemals an die KI gesendet. Es werden ausschließlich benutzernamen-maskierte Pfade (`/home/USER/...`, `C:\Users\USER\...`) und Metadaten-Statistiken übertragen.
+- **Privacy by Design & Verschlüsselte `.env`:** Dateiinhalte werden niemals an die KI gesendet – nur benutzernamen-maskierte Pfade (`/home/USER/...`, `C:\Users\USER\...`) und Metadaten-Statistiken verlassen das Gerät. API-Schlüssel und sensible Einstellungen werden **verschlüsselt (`AES-256-GCM`)** in einer durch `.gitignore` geschützten `.env`-Datei gespeichert und ausschließlich im Rust-Backend-Speicher entschlüsselt.
 - **Hybride Priorisierung (0–100):** Die KI liefert ausschließlich semantische Einschätzungen (Risikostufe, Wichtigkeitswert, Kategorie, kurze Begründung und Prüftipp); die endgültige Löschpriorität (0–100) berechnet die App deterministisch selbst.
-- **Kontingentschonend & Offline-fähig:** Verarbeitung in Paketen von 25–35 Einträgen mit automatischem Retry + Backoff bei `HTTP 429`-Ratenbegrenzungen sowie einer lokalen Ausweichbewertung, falls die API nicht erreichbar ist.
+- **Aggressives Token-Sparen & Kontingentschutz:** Speziell für strenge Gemini-Gratis-Kontingente konzipiert – mit Zero-Token-Lokalvorfilterung eindeutiger Caches, kompakten Tabellen-Payloads inkl. Pfad-Aliasen, Ausgabelängen-Limits, Ergebnis-Caching, 25–35er-Batches mit `HTTP 429`-Retry/Backoff und lokalem Offline-Fallback.
 - **Interaktives Dashboard & Ein-Klick-Export:** Live-Scan-Fortschritt, dunkles Dashboard, Diagramme, Filter sowie Export als **Markdown (`.md`)** und abhängigkeitsfreies Offline-**HTML (`.html`)**.
 
 ### Funktionsweise (4-stufiger Trichter)
@@ -357,21 +369,26 @@ Kritische Systempfade werden durch eine zentrale Sicherheitslogik bereits währe
 | **Linux** | `/proc`, `/sys`, `/dev`, `/usr`, `/boot`, `/bin`, `/sbin`, `/lib`, `/etc`, `/run` |
 | **Windows** | `Windows`, `Program Files`, `Program Files (x86)`, `System Volume Information`, `$Recycle.Bin`, `Recovery` |
 
-#### Datenschutz & Pfadmaskierung
+#### Datenschutz, Pfadmaskierung & Verschlüsselte `.env`
 
 - Dateiinhalte werden **niemals** an die KI übertragen (beim Scan werden nur Metadaten gelesen; die SHA-256-Prüfung in Phase 2 erfolgt ausschließlich lokal im RAM-Stream).
 - Benutzernamen werden vor dem Versand automatisch maskiert:
   - `/home/benutzername/Downloads/setup.iso` → `/home/USER/Downloads/setup.iso`
   - `C:\Users\benutzername\AppData\Local\Temp` → `C:\Users\USER\AppData\Local\Temp`
+- **Verschlüsselte `.env`-Verwaltung:** API-Schlüssel (`GEMINI_API_KEY`) und sensible Werte liegen ausschließlich **AES-256-GCM-verschlüsselt** (`enc:v1:...`) in einer `.gitignore`-geschützten `.env`-Datei, werden nur im Rust-Backend entschlüsselt (nach Gebrauch per `zeroize` aus dem RAM gelöscht) und gelangen nie ins Frontend, in Logs oder Exporte.
 
 ### KI-Analyse & Hybride Priorisierung
 
-#### Gemini-API-Integration
+#### Gemini-API-Integration & Token-Optimierung
 
 - **Standardmodell:** `gemini-helium` (`medium` Thinking-Modus – kompatibel mit dem kostenlosen API-Tarif).
 - **Konfigurierbare Modelle:** Modell und Thinking-Stufe lassen sich in den Einstellungen anpassen (`gemini-3.5-flash-lite`, `gemini-4-neon` im kostenpflichtigen Tarif usw.).
 - **Structured JSON Output:** Antworten werden strikt über ein festes JSON-Schema erzwungen.
-- **Ausfallsicherheit:** Stapelverarbeitung in 25–35er-Paketen, automatisches Retry + Backoff bei `HTTP 429` sowie ein integrierter **lokaler Fallback-Scorer** bei fehlender Verbindung oder erschöpftem Kontingent.
+- **Mehrstufige Token-Optimierung (Strenger Kontingentschutz):**
+  - **Zero-Token-Lokalvorfilterung:** Eindeutig bekannte Cache- und Build-Ordner (`node_modules`, `target`, `.gradle`, Shader-Cache, `Temp` usw.) werden ohne KI-Token lokal bewertet; das Gemini-Kontingent bleibt für unklare Einträge reserviert.
+  - **Kompakte Payloads & Pfad-Aliase:** Minimierte Tabellenzeilen (`id|Typ|Pfad|MB|Alter|Dateien|Ext`) mit kurzen Präfix-Aliasen (`~`, `%L`, `%R`) reduzieren Eingabe-Tokens um ca. 45–65 %.
+  - **Knappe Ausgabe- & Thinking-Budgets:** Begrenzte `maxOutputTokens`, kurze Begründungs-/Tipp-Limits und leichtere Thinking-Stufen für umfangreiche Phase-2-Läufe.
+  - **Caching & Adaptives Pacing:** Unveränderte Einträge kommen aus dem lokalen Cache; 25–35er-Batches mit proaktivem Pacing, `HTTP 429`-Retry/Backoff und automatischem **lokalem Fallback-Scorer**.
 
 #### Hybride Priorisierungsformel (0–100)
 
@@ -391,7 +408,8 @@ Die endgültige **Löschpriorität (0–100)** berechnet die Anwendung determini
 | :--- | :--- | :--- |
 | **App-Framework** | Tauri v2 | Eigenständige Desktop-App als Einzelpaket für Windows & Linux |
 | **Backend** | Rust, `jwalk`, `rayon`, `sysinfo`, `sha2` | Paralleles Scannen, Laufwerkserkennung, RAM-Faltung, SHA-256-Duplikatprüfung |
-| **Netzwerk / KI-Client** | `reqwest` (`rustls-tls`), Gemini REST API | OpenSSL-freie KI-Analyse mit Structured JSON Output |
+| **Sicherheit & Secrets** | `dotenvy`, `aes-gcm`, `argon2`, `zeroize` | Verschlüsselte `.env`-Schlüsselverwaltung & Hard-Block-Schutz (ohne OpenSSL) |
+| **Netzwerk / KI-Client** | `reqwest` (`rustls-tls`), Gemini REST API | OpenSSL-freie KI-Analyse mit Structured JSON Output & Token-Optimierung |
 | **Frontend** | React, TypeScript | Live-Scan-Tracking (Tauri-Events), dunkles Dashboard, Diagramme, Filter |
 | **Export-Engine** | Integrierter Rust-Reportgenerator | Detaillierte `.md`- und abhängigkeitsfreie Offline-`.html`-Berichte |
 
@@ -423,7 +441,7 @@ Das Projekt befindet sich derzeit in der Architektur- und v1.0-Vorbereitungsphas
 - **Tauri-v2-Systemvoraussetzungen:**
   - **Linux:** WebKitGTK und grundlegende Build-Tools (`build-essential`, `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` usw.)
   - **Windows:** Visual Studio C++ Build Tools und WebView2 (unter Windows 10/11 vorinstalliert)
-- **Gemini-API-Schlüssel** (Optional – funktioniert über die lokale Ausweichbewertung auch offline)
+- **Gemini-API-Schlüssel (Verschlüsselte `.env`):** Verschlüsselt in `.env` hinterlegt (siehe `.env.example`; optional – funktioniert über die lokale Ausweichbewertung auch offline)
 
 ### Lizenz
 
