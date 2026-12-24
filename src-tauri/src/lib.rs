@@ -1,9 +1,12 @@
+pub mod ai;
 pub mod commands;
+pub mod config;
 pub mod duplicates;
 pub mod folding;
 pub mod models;
 pub mod queue;
 pub mod scanner;
+pub mod scoring;
 pub mod security;
 
 use serde::Serialize;
@@ -27,6 +30,7 @@ fn ping() -> AppInfo {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(commands::AppState::default())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -34,6 +38,12 @@ pub fn run() {
             ping,
             commands::list_disks,
             commands::validate_target_path,
+            commands::get_settings,
+            commands::update_settings,
+            commands::test_gemini_connection,
+            commands::start_scan,
+            commands::cancel_scan,
+            commands::run_phase2,
         ])
         .run(tauri::generate_context!())
         .expect("error while running DiskRadar AI");

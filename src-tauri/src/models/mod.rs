@@ -114,3 +114,107 @@ pub struct DuplicateProgress {
     pub total: u64,
     pub groups_found: u64,
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum RiskLevel {
+    #[serde(rename = "GÜVENLİ")]
+    Guvenli,
+    #[serde(rename = "İNCELE")]
+    Incele,
+    #[serde(rename = "DOKUNMA")]
+    Dokunma,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AnalysisSource {
+    GeminiAi,
+    LocalPreclassified,
+    LocalFallback,
+    Cached,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiAssessment {
+    pub id: u32,
+    pub risk_level: RiskLevel,
+    pub importance_score: u8,
+    pub category: String,
+    pub reason_tr: String,
+    pub check_tip_tr: String,
+    pub source: AnalysisSource,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScoredItem {
+    pub id: u32,
+    pub path: String,
+    pub masked_path: String,
+    pub item_type: CandidateType,
+    pub phase: AnalysisPhase,
+    pub size_bytes: u64,
+    pub age_days: u32,
+    pub file_count: u64,
+    pub top_extensions: Vec<String>,
+    pub risk_level: RiskLevel,
+    pub importance_score: u8,
+    pub category: String,
+    pub reason_tr: String,
+    pub check_tip_tr: String,
+    pub priority_score: u8,
+    pub source: AnalysisSource,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TokenStats {
+    pub estimated_input_tokens: u64,
+    pub estimated_output_tokens: u64,
+    pub tokens_saved_locally: u64,
+    pub items_preclassified: u64,
+    pub items_cached: u64,
+    pub items_sent_to_ai: u64,
+    pub items_fallback: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalysisBatchEvent {
+    pub phase: AnalysisPhase,
+    pub batch_index: u32,
+    pub total_batches: u32,
+    pub items: Vec<ScoredItem>,
+    pub token_stats: TokenStats,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppSettingsDto {
+    pub has_api_key: bool,
+    pub api_key_preview: Option<String>,
+    pub model: String,
+    pub thinking_level: String,
+    pub token_saver_local_preclassify: bool,
+    pub phase1_min_file_mb: u64,
+    pub phase1_min_dir_mb: u64,
+    pub phase2_min_age_days: u32,
+    pub duplicate_min_mb: u64,
+    pub batch_size: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateSettingsRequest {
+    pub api_key: Option<String>,
+    pub clear_api_key: Option<bool>,
+    pub model: String,
+    pub thinking_level: String,
+    pub token_saver_local_preclassify: bool,
+    pub phase1_min_file_mb: u64,
+    pub phase1_min_dir_mb: u64,
+    pub phase2_min_age_days: u32,
+    pub duplicate_min_mb: u64,
+    pub batch_size: usize,
+}
