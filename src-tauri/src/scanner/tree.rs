@@ -178,7 +178,9 @@ mod tests {
 
         assert_eq!(
             tree.reconstruct_path(file_idx),
-            PathBuf::from("/home/user/workspace/src/main.rs")
+            PathBuf::from("/home/user/workspace")
+                .join("src")
+                .join("main.rs")
         );
         assert_eq!(tree.extension_of(file_idx), "rs");
     }

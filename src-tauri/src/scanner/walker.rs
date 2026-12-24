@@ -249,7 +249,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         fs::write(dir.path().join("a.txt"), vec![1u8; 1024]).unwrap();
         fs::create_dir(dir.path().join("sub")).unwrap();
-        fs::write(dir.path().join("sub/b.log"), vec![2u8; 2048]).unwrap();
+        fs::write(dir.path().join("sub").join("b.log"), vec![2u8; 2048]).unwrap();
 
         let cancel = Arc::new(AtomicBool::new(false));
         let tree = scan_directory(dir.path(), cancel, |_| {}).expect("scan ok");
