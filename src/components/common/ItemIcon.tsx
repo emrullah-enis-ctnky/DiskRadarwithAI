@@ -10,6 +10,7 @@ import {
   FolderArchive,
   FolderCode,
   FolderCog,
+  Gamepad2,
   Image,
   Music,
   Package,
@@ -78,6 +79,16 @@ function resolveIcon(item: ItemIconProps["item"]): IconStyle {
     };
   }
 
+  // Oyun / Mod dosyaları
+  if (cat.includes("oyun") || cat.includes("mod")) {
+    return {
+      bg: "var(--icon-audio-bg)",
+      color: "var(--icon-audio)",
+      render: (px) => <Gamepad2 size={px} />,
+    };
+  }
+
+  // Arşivler
   if (
     ["zip", "rar", "7z", "tar", "gz", "tgz", "xz", "bz2", "zst"].includes(ext) ||
     cat.includes("arşiv")

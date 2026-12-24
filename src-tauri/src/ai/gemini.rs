@@ -205,24 +205,9 @@ impl GeminiClient {
             (_, lvl) => lvl,
         };
 
-        let mut generation_config = json!({
-            "responseMimeType": "application/json",
-            "responseSchema": response_json_schema(),
-            "temperature": 0.1,
-            "maxOutputTokens": max_output_tokens
-        });
-
-        if !effective_thinking.is_empty() && effective_thinking != "off" {
-            generation_config["thinkingConfig"] = json!({
-                "thinkingLevel": effective_thinking
-            });
-        }
-
-        let payload = json!({
-            "contents": [{ "parts": [{ "text": prompt }] }],
-            "generationConfig": generation_config
-        });
-
+        // Önce kullanıcı seçimiyle dene; model `thinkingConfig` desteklemiyorsa (HTTP 400)
+        // otomatik olarak `thinkingConfig` olmadan tek seferde tekrar dener.
+        let mut include_thinking = !effective_thinking.is_empty() && effective_thinking != "off";
         let url = format!("{GEMINI_API_BASE}/{model}:generateContent");
         let mut backoff_secs = 1u64;
 
@@ -230,6 +215,24 @@ impl GeminiClient {
             if cancel_flag.load(Ordering::Relaxed) {
                 return Err(AppError::Cancelled);
             }
+
+            let mut generation_config = json!({
+                "responseMimeType": "application/json",
+                "responseSchema": response_json_schema(),
+                "temperature": 0.1,
+                "maxOutputTokens": max_output_tokens
+            });
+
+            if include_thinking {
+                generation_config["thinkingConfig"] = json!({
+                    "thinkingLevel": effective_thinking
+                });
+            }
+
+            let payload = json!({
+                "contents": [{ "parts": [{ "text": prompt }] }],
+                "generationConfig": generation_config
+            });
 
             let response = self
                 .http
@@ -253,8 +256,13 @@ impl GeminiClient {
                             }
                         }
                     }
-                    // Şema veya JSON bozulduysa yerel yedeğe düş
                     break;
+                }
+                Ok(resp) if resp.status() == StatusCode::BAD_REQUEST && include_thinking => {
+                    // Model thinkingLevel alanını desteklemiyorsa (örn. Gemini 2.0/2.5)
+                    // thinkingConfig olmadan hemen tekrar dene
+                    include_thinking = false;
+                    continue;
                 }
                 Ok(resp)
                     if resp.status() == StatusCode::TOO_MANY_REQUESTS
@@ -274,7 +282,6 @@ impl GeminiClient {
                     backoff_secs = (backoff_secs * 2).min(5);
                 }
                 Ok(_) => {
-                    // 400 / 401 / 403 gibi kalıcı istemci hatalarında yerel yedeğe düş
                     break;
                 }
                 Err(_) => {

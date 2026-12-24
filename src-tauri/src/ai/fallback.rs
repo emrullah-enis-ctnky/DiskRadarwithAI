@@ -30,6 +30,27 @@ pub fn try_deterministic_preclassify(item: &CandidateItem) -> Option<AiAssessmen
                 source: AnalysisSource::LocalPreclassified,
             });
         }
+
+        // Kişisel belge / hassas dizinler: AI token harcamadan doğrudan DOKUNMA
+        if lower_path.contains("/documents/")
+            || lower_path.contains("/belgeler/")
+            || lower_path.contains("/pictures/")
+            || lower_path.contains("/photos/")
+            || lower_path.contains("/.ssh/")
+            || lower_path.contains("/.gnupg/")
+        {
+            return Some(AiAssessment {
+                id: item.id,
+                risk_level: RiskLevel::Dokunma,
+                importance_score: 9,
+                category: "Kişisel Belge".to_string(),
+                reason_tr: "Kişisel belge veya hassas kullanıcı klasörü içinde yer alıyor."
+                    .to_string(),
+                check_tip_tr: "Yedeğiniz olmadan kaldırmayın.".to_string(),
+                source: AnalysisSource::LocalPreclassified,
+            });
+        }
+
         return None;
     }
 
@@ -96,6 +117,26 @@ pub fn score_locally(item: &CandidateItem) -> AiAssessment {
         .first()
         .map(|s| s.split(':').next().unwrap_or("").to_ascii_lowercase())
         .unwrap_or_default();
+
+    // Oyun modları ve aktif oyun içerikleri (ayrı öncelik: Oyun / Mod)
+    if lower_path.contains("/mods/")
+        || lower_path.contains("/beamng")
+        || lower_path.contains("/steamapps/")
+        || lower_path.contains("/epic games/")
+        || lower_path.contains("/riot games/")
+        || lower_path.contains("/minecraft/")
+        || lower_path.contains("/saved games/")
+    {
+        return AiAssessment {
+            id: item.id,
+            risk_level: RiskLevel::Incele,
+            importance_score: 7,
+            category: "Oyun / Mod".to_string(),
+            reason_tr: "Oyun kurulumu veya aktif oyun modu dosyası.".to_string(),
+            check_tip_tr: "Bu oyunu hâlâ oynuyorsanız mod veya kayıt verisi olabilir.".to_string(),
+            source: AnalysisSource::LocalFallback,
+        };
+    }
 
     // Kişisel belge/proje klasörleri varsayılan olarak korunur
     if lower_path.contains("/documents/")

@@ -107,16 +107,26 @@ pub struct Phase2Response {
     pub token_stats: TokenStats,
 }
 
-/// Önerilen sıralama: GÜVENLİ (büyükten küçüğe) → İNCELE (büyükten küçüğe) → DOKUNMA (büyükten küçüğe).
+/// Önerilen sıralama:
+/// 1) GÜVENLİ (büyükten küçüğe)
+/// 2) İNCELE — standart öğeler (büyükten küçüğe)
+/// 3) Oyun / Mod öğeleri (aktif kullanılan oyun verisi olduğu için ayrı öncelik grubu, büyükten küçüğe)
+/// 4) DOKUNMA (büyükten küçüğe)
 fn sort_recommended(items: &mut [ScoredItem]) {
     items.sort_by(|a, b| {
-        let rank = |r: RiskLevel| match r {
-            RiskLevel::Guvenli => 0u8,
-            RiskLevel::Incele => 1u8,
-            RiskLevel::Dokunma => 2u8,
+        let tier = |item: &ScoredItem| -> u8 {
+            if item.risk_level == RiskLevel::Guvenli {
+                0
+            } else if item.risk_level == RiskLevel::Dokunma {
+                3
+            } else if item.category.eq_ignore_ascii_case("Oyun / Mod") {
+                2
+            } else {
+                1
+            }
         };
-        rank(a.risk_level)
-            .cmp(&rank(b.risk_level))
+        tier(a)
+            .cmp(&tier(b))
             .then_with(|| b.size_bytes.cmp(&a.size_bytes))
     });
 }
@@ -668,11 +678,12 @@ async fn analyze_candidates(
         None
     };
 
-    // Hızlı yanıt için AI'a en yüksek etkili üst öğeleri büyük paketlerle (60'lık) ve
-    // en fazla 3 eşzamanlı istekle gönder; kalan ikincil öğeler anında yerel puanlanır.
+    // Token ekonomisi + hız:
+    // Yalnızca yerel kurallarla kesinleştirilemeyen belirsiz (İNCELE) öğelerden
+    // en büyük/etkili olanlar AI'a gönderilir (Faz 1 maks 50, Faz 2 maks 25 -> 1-2 hızlı istek!).
     let ai_item_cap = match phase {
-        AnalysisPhase::Phase1 => 120,
-        AnalysisPhase::Phase2 => 60,
+        AnalysisPhase::Phase1 => 50,
+        AnalysisPhase::Phase2 => 25,
     };
     let mut for_ai = split.for_ai;
     let overflow: Vec<CandidateItem> = if for_ai.len() > ai_item_cap {
@@ -687,7 +698,7 @@ async fn analyze_candidates(
         all_scored.push(merge_scored_item(cand, assess));
     }
 
-    let batch_size = 60usize;
+    let batch_size = 50usize;
     let chunks: Vec<Vec<CandidateItem>> = for_ai.chunks(batch_size).map(|c| c.to_vec()).collect();
     let total_batches = chunks.len() as u32;
 

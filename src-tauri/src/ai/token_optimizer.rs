@@ -80,12 +80,15 @@ pub fn partition_candidates(
 /// Uzun JSON anahtarları yerine ultra-kompakt pipe-delimited tablo satırları üretir.
 /// Girdi token'larında ~%45–65 tasarruf sağlar.
 pub fn build_compact_batch_prompt(batch: &[CandidateItem]) -> String {
-    let mut out = String::with_capacity(batch.len() * 96 + 256);
+    let mut out = String::with_capacity(batch.len() * 96 + 320);
     out.push_str(
-        "Disk analiz uzmanısın. Aşağıdaki maskelenmiş öğeleri değerlendir.\n\
-         Kurallar: reason_tr en fazla 12 kelime, check_tip_tr en fazla 10 kelime olsun.\n\
+        "Disk analiz uzmanısın. Aşağıdaki maskelenmiş İNCELE öğelerinin hangi uygulama, oyun veya sisteme ait olduğunu belirle.\n\
+         Kurallar:\n\
+         - reason_tr: En fazla 14 kelime. Dosyanın neye ait olduğunu açıkça yaz (örn: 'BeamNG.drive harita modu arşivi', 'NVIDIA sürücü kurulum paketi').\n\
+         - check_tip_tr: En fazla 10 kelime, kısa kontrol önerisi (gerekmiyorsa boş string '').\n\
+         - Oyun modları ve aktif oyun verileri için category='Oyun / Mod' kullan ve silinmemesi gerekiyorsa İNCELE veya DOKUNMA ver.\n\
          Ön ekler: ~=/home/USER, %L=AppData\\Local, %R=AppData\\Roaming\n\
-         Biçim: id|tür(F=dosya,D=katlanmış klasör)|yol|MB|yaş_gün|dosya_sayısı|uzantı\n",
+         Biçim: id|tür(F/D)|yol|MB|yaş_gün|dosya|uzantı\n",
     );
 
     for item in batch {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Download, FolderOpen, Search } from "lucide-react";
+import { Check, Copy, Download, FolderOpen, Search, Sparkles } from "lucide-react";
 import type {
   DuplicateGroup,
   ExportFormat,
@@ -10,6 +10,7 @@ import type {
 import { formatAge, formatBytes } from "../../utils/format";
 import { CustomSelect } from "../common/CustomSelect";
 import { ItemIcon } from "../common/ItemIcon";
+import { FileTreeView } from "./FileTreeView";
 
 interface DashboardViewProps {
   summary: ScanSummaryResponse;
@@ -397,95 +398,14 @@ export function DashboardView({
             </div>
 
             <div className="split-layout">
-              <div className="data-table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Boyut</th>
-                      <th>Dosya / Klasör</th>
-                      <th>Durum</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredItems.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={4}
-                          style={{
-                            textAlign: "center",
-                            padding: "28px",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          Sonuç bulunamadı.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredItems.map((item) => {
-                        const { name, parent } = splitPathParts(item.path);
-                        return (
-                          <tr
-                            key={item.id}
-                            className={selectedItem?.id === item.id ? "selected" : ""}
-                            onClick={() => setSelectedItem(item)}
-                            style={{ cursor: "pointer" }}
-                          >
-                            <td className="mono" style={{ fontWeight: 700, whiteSpace: "nowrap" }}>
-                              {formatBytes(item.sizeBytes)}
-                            </td>
-                            <td>
-                              <div style={{ display: "flex", alignItems: "center", gap: "11px" }}>
-                                <ItemIcon item={item} size="sm" />
-                                <div style={{ minWidth: 0 }}>
-                                  <span className="item-name" title={item.path}>
-                                    {name}
-                                  </span>
-                                  {parent && (
-                                    <span className="item-parent mono" title={parent}>
-                                      {parent}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </td>
-                            <td>
-                              <span className={`risk-pill ${riskClass(item.riskLevel)}`}>
-                                {item.riskLevel}
-                              </span>
-                            </td>
-                            <td>
-                              <div
-                                style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <button
-                                  className="btn btn-sm"
-                                  title="Yolu Kopyala"
-                                  onClick={() => handleCopy(item.path)}
-                                >
-                                  {copiedPath === item.path ? (
-                                    <Check size={13} color="var(--green)" />
-                                  ) : (
-                                    <Copy size={13} />
-                                  )}
-                                </button>
-                                <button
-                                  className="btn btn-sm"
-                                  title="Klasörde Göster"
-                                  onClick={() => onRevealPath(item.path)}
-                                >
-                                  <FolderOpen size={13} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <FileTreeView
+                items={filteredItems}
+                selectedItemId={selectedItem?.id ?? null}
+                copiedPath={copiedPath}
+                onSelectItem={setSelectedItem}
+                onCopyPath={handleCopy}
+                onRevealPath={onRevealPath}
+              />
 
               <aside className="detail-panel">
                 {selectedItem ? (
@@ -495,11 +415,22 @@ export function DashboardView({
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
+                        gap: "8px",
+                        flexWrap: "wrap",
                       }}
                     >
-                      <span className={`risk-pill ${riskClass(selectedItem.riskLevel)}`}>
-                        {selectedItem.riskLevel}
-                      </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <span className={`risk-pill ${riskClass(selectedItem.riskLevel)}`}>
+                          {selectedItem.riskLevel}
+                        </span>
+                        {(selectedItem.source === "gemini_ai" ||
+                          selectedItem.source === "cached") && (
+                          <span className="tree-ai-tag">
+                            <Sparkles size={10} />
+                            <span>AI</span>
+                          </span>
+                        )}
+                      </div>
                       <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
                         {selectedItem.category} · {formatAge(selectedItem.ageDays)}
                       </span>
