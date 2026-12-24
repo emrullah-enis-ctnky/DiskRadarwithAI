@@ -107,26 +107,16 @@ pub struct Phase2Response {
     pub token_stats: TokenStats,
 }
 
-/// Önerilen sıralama:
-/// 1) GÜVENLİ (büyükten küçüğe)
-/// 2) İNCELE — standart öğeler (büyükten küçüğe)
-/// 3) Oyun / Mod öğeleri (aktif kullanılan oyun verisi olduğu için ayrı öncelik grubu, büyükten küçüğe)
-/// 4) DOKUNMA (büyükten küçüğe)
+/// Önerilen sıralama: GÜVENLİ (büyükten küçüğe) → İNCELE (büyükten küçüğe) → DOKUNMA (büyükten küçüğe).
 fn sort_recommended(items: &mut [ScoredItem]) {
     items.sort_by(|a, b| {
-        let tier = |item: &ScoredItem| -> u8 {
-            if item.risk_level == RiskLevel::Guvenli {
-                0
-            } else if item.risk_level == RiskLevel::Dokunma {
-                3
-            } else if item.category.eq_ignore_ascii_case("Oyun / Mod") {
-                2
-            } else {
-                1
-            }
+        let rank = |r: RiskLevel| match r {
+            RiskLevel::Guvenli => 0u8,
+            RiskLevel::Incele => 1u8,
+            RiskLevel::Dokunma => 2u8,
         };
-        tier(a)
-            .cmp(&tier(b))
+        rank(a.risk_level)
+            .cmp(&rank(b.risk_level))
             .then_with(|| b.size_bytes.cmp(&a.size_bytes))
     });
 }

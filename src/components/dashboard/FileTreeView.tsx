@@ -5,7 +5,6 @@ import {
   Copy,
   Folder,
   FolderOpen,
-  Gamepad2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -23,7 +22,7 @@ interface FileTreeViewProps {
   onRevealPath: (path: string) => void;
 }
 
-type GroupKey = "safe" | "review" | "game_mod" | "keep";
+type GroupKey = "safe" | "review" | "keep";
 
 interface FolderBranch {
   kind: "folder";
@@ -41,6 +40,15 @@ interface LeafBranch {
 
 type TreeBranch = FolderBranch | LeafBranch;
 
+interface CategoryBranch {
+  key: string;
+  category: string;
+  sampleItem: ScoredItem;
+  totalBytes: number;
+  itemCount: number;
+  branches: TreeBranch[];
+}
+
 interface PriorityGroup {
   key: GroupKey;
   title: string;
@@ -48,31 +56,28 @@ interface PriorityGroup {
   accentVar: string;
   totalBytes: number;
   itemCount: number;
-  branches: TreeBranch[];
+  categories: CategoryBranch[];
 }
 
-function splitPath(fullPath: string): { name: string; parent: string; parentName: string } {
+function splitPath(fullPath: string): { name: string; parent: string } {
   const normalized = fullPath.replace(/\\/g, "/").replace(/\/+$/, "");
   const idx = normalized.lastIndexOf("/");
-  if (idx <= 0) return { name: fullPath, parent: "", parentName: "" };
-  const parent = normalized.slice(0, idx);
-  const pIdx = parent.lastIndexOf("/");
-  const parentName = pIdx >= 0 ? parent.slice(pIdx + 1) : parent;
-  return { name: normalized.slice(idx + 1), parent, parentName };
+  if (idx <= 0) return { name: fullPath, parent: "" };
+  return { name: normalized.slice(idx + 1), parent: normalized.slice(0, idx) };
 }
 
 function classifyGroup(item: ScoredItem): GroupKey {
   if (item.riskLevel === "GÜVENLİ") return "safe";
   if (item.riskLevel === "DOKUNMA") return "keep";
-  if (item.category.toLowerCase().includes("oyun") || item.category.toLowerCase().includes("mod")) {
-    return "game_mod";
-  }
   return "review";
 }
 
-function buildBranches(groupKey: GroupKey, groupItems: ScoredItem[]): TreeBranch[] {
+function buildFolderBranches(
+  prefixKey: string,
+  catItems: ScoredItem[],
+): TreeBranch[] {
   const byParent = new Map<string, ScoredItem[]>();
-  for (const item of groupItems) {
+  for (const item of catItems) {
     const { parent } = splitPath(item.path);
     const key = parent || "__root__";
     const list = byParent.get(key) ?? [];
@@ -84,11 +89,12 @@ function buildBranches(groupKey: GroupKey, groupItems: ScoredItem[]): TreeBranch
   for (const [parentPath, list] of byParent.entries()) {
     list.sort((a, b) => b.sizeBytes - a.sizeBytes);
     if (list.length >= 2 && parentPath !== "__root__") {
-      const folderName = parentPath.slice(parentPath.lastIndexOf("/") + 1) || parentPath;
+      const folderName =
+        parentPath.slice(parentPath.lastIndexOf("/") + 1) || parentPath;
       const totalBytes = list.reduce((sum, i) => sum + i.sizeBytes, 0);
       branches.push({
         kind: "folder",
-        key: `${groupKey}::${parentPath}`,
+        key: `${prefixKey}::${parentPath}`,
         folderName,
         parentPath,
         totalBytes,
@@ -110,6 +116,37 @@ function buildBranches(groupKey: GroupKey, groupItems: ScoredItem[]): TreeBranch
   return branches;
 }
 
+function buildCategories(
+  groupKey: GroupKey,
+  groupItems: ScoredItem[],
+): CategoryBranch[] {
+  const byCategory = new Map<string, ScoredItem[]>();
+  for (const item of groupItems) {
+    const cat = item.category.trim() || "Diğer";
+    const list = byCategory.get(cat) ?? [];
+    list.push(item);
+    byCategory.set(cat, list);
+  }
+
+  const categories: CategoryBranch[] = [];
+  for (const [category, list] of byCategory.entries()) {
+    list.sort((a, b) => b.sizeBytes - a.sizeBytes);
+    const totalBytes = list.reduce((sum, i) => sum + i.sizeBytes, 0);
+    const catKey = `${groupKey}::cat::${category}`;
+    categories.push({
+      key: catKey,
+      category,
+      sampleItem: list[0],
+      totalBytes,
+      itemCount: list.length,
+      branches: buildFolderBranches(catKey, list),
+    });
+  }
+
+  categories.sort((a, b) => b.totalBytes - a.totalBytes);
+  return categories;
+}
+
 const GROUP_META: Record<
   GroupKey,
   { title: string; subtitle: string; accentVar: string; icon: React.ReactNode }
@@ -122,19 +159,13 @@ const GROUP_META: Record<
   },
   review: {
     title: "İncelenmesi Gerekenler",
-    subtitle: "Kurulum dosyaları, arşivler ve büyük öğeler",
+    subtitle: "Kategorilere göre ayrılmış büyük dosya ve klasörler",
     accentVar: "var(--amber)",
     icon: <Sparkles size={17} />,
   },
-  game_mod: {
-    title: "Oyun & Mod Dosyaları",
-    subtitle: "Aktif oynadığınız oyunlara ait mod ve içerikler",
-    accentVar: "var(--icon-audio)",
-    icon: <Gamepad2 size={17} />,
-  },
   keep: {
     title: "Korunması Gerekenler",
-    subtitle: "Kişisel belgeler ve kritik kullanıcı verileri",
+    subtitle: "Kişisel belgeler ve önemli veriler",
     accentVar: "var(--red)",
     icon: <ShieldAlert size={17} />,
   },
@@ -148,22 +179,21 @@ export function FileTreeView({
   onCopyPath,
   onRevealPath,
 }: FileTreeViewProps) {
-  // Başlangıçta tüm öncelik grupları kapalı — kullanıcı açtıkça ağaç gibi genişler
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({});
 
   const groups: PriorityGroup[] = useMemo(() => {
     const buckets: Record<GroupKey, ScoredItem[]> = {
       safe: [],
       review: [],
-      game_mod: [],
       keep: [],
     };
     for (const item of items) {
       buckets[classifyGroup(item)].push(item);
     }
 
-    const order: GroupKey[] = ["safe", "review", "game_mod", "keep"];
+    const order: GroupKey[] = ["safe", "review", "keep"];
     return order
       .filter((k) => buckets[k].length > 0)
       .map((k) => {
@@ -176,7 +206,7 @@ export function FileTreeView({
           accentVar: GROUP_META[k].accentVar,
           totalBytes,
           itemCount: list.length,
-          branches: buildBranches(k, list),
+          categories: buildCategories(k, list),
         };
       });
   }, [items]);
@@ -186,13 +216,12 @@ export function FileTreeView({
     [groups],
   );
 
-  const toggleGroup = (key: GroupKey) => {
+  const toggleGroup = (key: GroupKey) =>
     setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const toggleFolder = (key: string) => {
+  const toggleCategory = (key: string) =>
+    setOpenCategories((prev) => ({ ...prev, [key]: !prev[key] }));
+  const toggleFolder = (key: string) =>
     setOpenFolders((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const renderLeafRow = (
     item: ScoredItem,
@@ -201,7 +230,10 @@ export function FileTreeView({
   ) => {
     const { name, parent } = splitPath(item.path);
     const isSelected = selectedItemId === item.id;
-    const barPct = Math.max(3, Math.min(100, (item.sizeBytes / Math.max(1, maxBytes)) * 100));
+    const barPct = Math.max(
+      3,
+      Math.min(100, (item.sizeBytes / Math.max(1, maxBytes)) * 100),
+    );
     const isAiAnalyzed = item.source === "gemini_ai" || item.source === "cached";
 
     return (
@@ -242,10 +274,7 @@ export function FileTreeView({
 
         <div className="tree-leaf-right">
           <span className="mono tree-size">{formatBytes(item.sizeBytes)}</span>
-          <div
-            className="tree-actions"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="tree-actions" onClick={(e) => e.stopPropagation()}>
             <button
               className="btn btn-sm"
               title="Yolu Kopyala"
@@ -271,11 +300,7 @@ export function FileTreeView({
   };
 
   if (groups.length === 0) {
-    return (
-      <div className="tree-empty">
-        Filtreyle eşleşen öğe bulunamadı.
-      </div>
-    );
+    return <div className="tree-empty">Sonuç bulunamadı.</div>;
   }
 
   return (
@@ -286,10 +311,7 @@ export function FileTreeView({
           4,
           Math.min(100, (group.totalBytes / grandTotalBytes) * 100),
         );
-        const maxBranchBytes =
-          group.branches[0]?.kind === "folder"
-            ? group.branches[0].totalBytes
-            : (group.branches[0]?.item.sizeBytes ?? 1);
+        const maxCatBytes = group.categories[0]?.totalBytes ?? 1;
 
         return (
           <div key={group.key} className={`tree-group ${isOpen ? "open" : ""}`}>
@@ -315,13 +337,16 @@ export function FileTreeView({
                 <div className="tree-group-text">
                   <span className="tree-group-title">{group.title}</span>
                   <span className="tree-group-sub">
-                    {group.itemCount} öğe · {group.subtitle}
+                    {group.itemCount} öğe · {group.categories.length} kategori
                   </span>
                 </div>
               </div>
 
               <div className="tree-group-right">
-                <span className="mono tree-group-size" style={{ color: group.accentVar }}>
+                <span
+                  className="mono tree-group-size"
+                  style={{ color: group.accentVar }}
+                >
                   {formatBytes(group.totalBytes)}
                 </span>
                 <div className="tree-group-bar">
@@ -338,70 +363,137 @@ export function FileTreeView({
 
             {isOpen && (
               <div className="tree-children">
-                {group.branches.map((branch) => {
-                  if (branch.kind === "leaf") {
-                    return renderLeafRow(branch.item, maxBranchBytes, false);
-                  }
-
-                  const folderOpen = Boolean(openFolders[branch.key]);
-                  const folderPct = Math.max(
+                {group.categories.map((cat) => {
+                  const catOpen = Boolean(openCategories[cat.key]);
+                  const catPct = Math.max(
                     4,
-                    Math.min(100, (branch.totalBytes / Math.max(1, maxBranchBytes)) * 100),
+                    Math.min(100, (cat.totalBytes / Math.max(1, maxCatBytes)) * 100),
                   );
-                  const maxChildBytes = branch.items[0]?.sizeBytes ?? 1;
+                  const maxBranchBytes =
+                    cat.branches[0]?.kind === "folder"
+                      ? cat.branches[0].totalBytes
+                      : (cat.branches[0]?.item.sizeBytes ?? 1);
 
                   return (
-                    <div key={branch.key} className="tree-folder-block">
+                    <div key={cat.key} className="tree-folder-block">
                       <button
                         type="button"
                         className="tree-folder-row"
-                        onClick={() => toggleFolder(branch.key)}
+                        onClick={() => toggleCategory(cat.key)}
                       >
                         <ChevronRight
                           size={14}
-                          className={`tree-chevron ${folderOpen ? "rotated" : ""}`}
+                          className={`tree-chevron ${catOpen ? "rotated" : ""}`}
                         />
-                        <span
-                          className="tree-folder-icon"
-                          style={{
-                            color: group.accentVar,
-                            background: `color-mix(in srgb, ${group.accentVar} 14%, transparent)`,
-                          }}
-                        >
-                          <Folder size={15} />
-                        </span>
+                        <ItemIcon item={cat.sampleItem} size="sm" />
                         <div className="tree-leaf-main">
                           <div className="tree-leaf-top">
-                            <span className="tree-leaf-name" title={branch.parentPath}>
-                              {branch.folderName}
-                            </span>
-                            <span className="chip" style={{ fontSize: "11px", padding: "1px 7px" }}>
-                              {branch.items.length} dosya
+                            <span className="tree-leaf-name">{cat.category}</span>
+                            <span
+                              className="chip"
+                              style={{ fontSize: "11px", padding: "1px 7px" }}
+                            >
+                              {cat.itemCount} öğe
                             </span>
                           </div>
-                          <span className="tree-leaf-sub mono" title={branch.parentPath}>
-                            {branch.parentPath}
-                          </span>
                           <div className="tree-mini-bar">
                             <div
                               className="tree-mini-bar-fill"
                               style={{
-                                width: `${folderPct}%`,
+                                width: `${catPct}%`,
                                 background: group.accentVar,
                               }}
                             />
                           </div>
                         </div>
                         <span className="mono tree-size">
-                          {formatBytes(branch.totalBytes)}
+                          {formatBytes(cat.totalBytes)}
                         </span>
                       </button>
 
-                      {folderOpen && (
+                      {catOpen && (
                         <div className="tree-subchildren">
-                          {branch.items.map((child) =>
-                            renderLeafRow(child, maxChildBytes, true),
-                          )}
+                          {cat.branches.map((branch) => {
+                            if (branch.kind === "leaf") {
+                              return renderLeafRow(branch.item, maxBranchBytes, false);
+                            }
+
+                            const folderOpen = Boolean(openFolders[branch.key]);
+                            const folderPct = Math.max(
+                              4,
+                              Math.min(
+                                100,
+                                (branch.totalBytes / Math.max(1, maxBranchBytes)) * 100,
+                              ),
+                            );
+                            const maxChildBytes = branch.items[0]?.sizeBytes ?? 1;
+
+                            return (
+                              <div key={branch.key} className="tree-folder-block">
+                                <button
+                                  type="button"
+                                  className="tree-folder-row"
+                                  onClick={() => toggleFolder(branch.key)}
+                                >
+                                  <ChevronRight
+                                    size={14}
+                                    className={`tree-chevron ${folderOpen ? "rotated" : ""}`}
+                                  />
+                                  <span
+                                    className="tree-folder-icon"
+                                    style={{
+                                      color: group.accentVar,
+                                      background: `color-mix(in srgb, ${group.accentVar} 14%, transparent)`,
+                                    }}
+                                  >
+                                    <Folder size={15} />
+                                  </span>
+                                  <div className="tree-leaf-main">
+                                    <div className="tree-leaf-top">
+                                      <span
+                                        className="tree-leaf-name"
+                                        title={branch.parentPath}
+                                      >
+                                        {branch.folderName}
+                                      </span>
+                                      <span
+                                        className="chip"
+                                        style={{ fontSize: "11px", padding: "1px 7px" }}
+                                      >
+                                        {branch.items.length} dosya
+                                      </span>
+                                    </div>
+                                    <span
+                                      className="tree-leaf-sub mono"
+                                      title={branch.parentPath}
+                                    >
+                                      {branch.parentPath}
+                                    </span>
+                                    <div className="tree-mini-bar">
+                                      <div
+                                        className="tree-mini-bar-fill"
+                                        style={{
+                                          width: `${folderPct}%`,
+                                          background: group.accentVar,
+                                        }}
+                                      />
+                                    </div>
+                                  </div>
+                                  <span className="mono tree-size">
+                                    {formatBytes(branch.totalBytes)}
+                                  </span>
+                                </button>
+
+                                {folderOpen && (
+                                  <div className="tree-subchildren">
+                                    {branch.items.map((child) =>
+                                      renderLeafRow(child, maxChildBytes, true),
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
