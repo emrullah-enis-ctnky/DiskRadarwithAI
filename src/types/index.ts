@@ -100,6 +100,19 @@ export interface AnalysisBatchEvent {
   tokenStats: TokenStats;
 }
 
+export interface PreparedScanResponse {
+  targetPath: string;
+  totalFiles: number;
+  totalDirs: number;
+  totalBytes: number;
+  foldedDirCount: number;
+  skippedErrors: number;
+  durationMs: number;
+  phase1Count: number;
+  phase2Count: number;
+  totalCandidates: number;
+}
+
 export interface ScanSummaryResponse {
   targetPath: string;
   totalFiles: number;

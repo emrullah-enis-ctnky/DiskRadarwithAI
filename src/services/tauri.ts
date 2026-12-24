@@ -13,6 +13,7 @@ import type {
   ExportFormat,
   PathValidationResult,
   Phase2Response,
+  PreparedScanResponse,
   ScanProgress,
   ScanSummaryResponse,
   UpdateSettingsRequest,
@@ -136,6 +137,18 @@ export async function testGeminiConnection(): Promise<string> {
     return "Tarayıcı önizleme modunda canlı API testi devre dışı.";
   }
   return invoke<string>("test_gemini_connection");
+}
+
+export async function prepareScan(
+  targetPath: string,
+): Promise<PreparedScanResponse> {
+  return invoke<PreparedScanResponse>("prepare_scan", { targetPath });
+}
+
+export async function finalizeScan(
+  useAi: boolean,
+): Promise<ScanSummaryResponse> {
+  return invoke<ScanSummaryResponse>("finalize_scan", { useAi });
 }
 
 export async function startScan(

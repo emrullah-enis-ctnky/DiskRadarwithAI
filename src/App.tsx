@@ -3,6 +3,7 @@ import { Clock, Moon, Radar, Settings, Sun } from "lucide-react";
 
 import { DashboardView } from "./components/dashboard/DashboardView";
 import { DiskSelector } from "./components/disk/DiskSelector";
+import { ConfirmAiAnalysisModal } from "./components/modals/ConfirmAiAnalysisModal";
 import { HistoryModal } from "./components/modals/HistoryModal";
 import { NoApiKeyModal } from "./components/modals/NoApiKeyModal";
 import { ScanProgressView } from "./components/scan/ScanProgressView";
@@ -11,14 +12,15 @@ import {
   cancelScan,
   copyPath,
   exportReport,
+  finalizeScan,
   getSettings,
   listDisks,
   onAnalysisBatch,
   onScanProgress,
   pickExportPath,
   pickFolder,
+  prepareScan,
   revealInFolder,
-  startScan,
   updateSettings,
   validateTargetPath,
   verifyAndListModels,
@@ -28,6 +30,7 @@ import type {
   DiskInfo,
   DuplicateGroup,
   ExportFormat,
+  PreparedScanResponse,
   ScanHistoryEntry,
   ScanProgress,
   ScanSummaryResponse,
@@ -97,6 +100,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [noApiWarningOpen, setNoApiWarningOpen] = useState(false);
+  const [pendingPrepared, setPendingPrepared] = useState<PreparedScanResponse | null>(null);
   const [history, setHistory] = useState<ScanHistoryEntry[]>(loadHistory);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -172,23 +176,11 @@ export default function App() {
     }
   };
 
-  const executeScan = async () => {
-    setValidationError(null);
-    const check = await validateTargetPath(selectedPath);
-    if (!check.allowed) {
-      setValidationError(check.blockReason ?? "Bu yol taranamaz.");
-      return;
-    }
-
+  const runFinalize = async (useAi: boolean) => {
+    setPendingPrepared(null);
     setScanning(true);
-    setSummary(null);
-    setPhase1Items([]);
-    setPhase2Items([]);
-    setDuplicates([]);
-    setBatchInfo(null);
-
     try {
-      const res = await startScan(check.normalizedPath);
+      const res = await finalizeScan(useAi);
       setSummary(res);
       setPhase1Items(res.phase1Items);
       setPhase2Items(res.phase2Items);
@@ -216,6 +208,36 @@ export default function App() {
     } catch (err) {
       setValidationError(String(err));
     } finally {
+      setScanning(false);
+    }
+  };
+
+  const executeScan = async () => {
+    setValidationError(null);
+    const check = await validateTargetPath(selectedPath);
+    if (!check.allowed) {
+      setValidationError(check.blockReason ?? "Bu yol taranamaz.");
+      return;
+    }
+
+    setScanning(true);
+    setSummary(null);
+    setPhase1Items([]);
+    setPhase2Items([]);
+    setDuplicates([]);
+    setBatchInfo(null);
+    setPendingPrepared(null);
+
+    try {
+      const prepared = await prepareScan(check.normalizedPath);
+      if (settings?.hasApiKey && prepared.totalCandidates > 0) {
+        // 1 ve 2. adımlar bitti — AI aşamasına geçmeden kullanıcıya sor
+        setPendingPrepared(prepared);
+        return;
+      }
+      await runFinalize(false);
+    } catch (err) {
+      setValidationError(String(err));
       setScanning(false);
     }
   };
@@ -368,6 +390,19 @@ export default function App() {
           />
         )}
       </main>
+
+      {pendingPrepared && (
+        <ConfirmAiAnalysisModal
+          prepared={pendingPrepared}
+          modelName={settings?.model ?? "Gemini"}
+          onChooseAi={() => void runFinalize(true)}
+          onChooseLocal={() => void runFinalize(false)}
+          onCancel={() => {
+            setPendingPrepared(null);
+            setScanning(false);
+          }}
+        />
+      )}
 
       {noApiWarningOpen && (
         <NoApiKeyModal

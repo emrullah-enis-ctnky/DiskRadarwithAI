@@ -38,9 +38,19 @@ pub struct ScanSession {
     pub token_stats: TokenStats,
 }
 
+pub struct PreparedScan {
+    pub target_path: String,
+    pub tree: ScanTree,
+    pub fold: FoldResult,
+    pub phase1_candidates: Vec<CandidateItem>,
+    pub phase2_candidates: Vec<CandidateItem>,
+    pub phase1_node_indices: HashSet<u32>,
+}
+
 pub struct AppState {
     pub settings: Mutex<RuntimeSettings>,
     pub cancel_flag: Arc<AtomicBool>,
+    pub prepared: Mutex<Option<PreparedScan>>,
     pub session: Mutex<Option<ScanSession>>,
     pub cache: Mutex<AssessmentCache>,
 }
@@ -50,10 +60,26 @@ impl Default for AppState {
         Self {
             settings: Mutex::new(RuntimeSettings::load()),
             cancel_flag: Arc::new(AtomicBool::new(false)),
+            prepared: Mutex::new(None),
             session: Mutex::new(None),
             cache: Mutex::new(AssessmentCache::default()),
         }
     }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreparedScanResponse {
+    pub target_path: String,
+    pub total_files: u64,
+    pub total_dirs: u64,
+    pub total_bytes: u64,
+    pub folded_dir_count: u64,
+    pub skipped_errors: u64,
+    pub duration_ms: u64,
+    pub phase1_count: usize,
+    pub phase2_count: usize,
+    pub total_candidates: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -227,12 +253,14 @@ pub fn cancel_scan(state: State<'_, AppState>) -> Result<(), String> {
     Ok(())
 }
 
+/// Aşama 1 + 2: Paralel tarama, bottom-up klasör katlama ve aday kuyruklarını hazırlar.
+/// AI analizine geçmeden önce kullanıcıya seçim sunmak için burada duraklar.
 #[tauri::command]
-pub async fn start_scan(
+pub async fn prepare_scan(
     target_path: String,
     app: AppHandle,
     state: State<'_, AppState>,
-) -> Result<ScanSummaryResponse, String> {
+) -> Result<PreparedScanResponse, String> {
     state.cancel_flag.store(false, Ordering::Relaxed);
     let cancel_flag = Arc::clone(&state.cancel_flag);
     let settings = state
@@ -245,17 +273,17 @@ pub async fn start_scan(
     let app_for_scan = app.clone();
     let cancel_for_scan = Arc::clone(&cancel_flag);
 
-    // 1) Paralel tarama + bottom-up katlama (blocking thread pool)
-    let (tree, fold) = tokio::task::spawn_blocking(move || -> Result<(ScanTree, FoldResult), AppError> {
-        let tree = scan_directory(Path::new(&target_clone), cancel_for_scan, |progress| {
-            let _ = app_for_scan.emit("scan://progress", progress);
-        })?;
-        let fold = fold_tree(&tree);
-        Ok((tree, fold))
-    })
-    .await
-    .map_err(|e| format!("Tarama görevi hatası: {e}"))?
-    .map_err(String::from)?;
+    let (tree, fold) =
+        tokio::task::spawn_blocking(move || -> Result<(ScanTree, FoldResult), AppError> {
+            let tree = scan_directory(Path::new(&target_clone), cancel_for_scan, |progress| {
+                let _ = app_for_scan.emit("scan://progress", progress);
+            })?;
+            let fold = fold_tree(&tree);
+            Ok((tree, fold))
+        })
+        .await
+        .map_err(|e| format!("Tarama görevi hatası: {e}"))?
+        .map_err(String::from)?;
 
     let phase1_cfg = Phase1Config {
         min_file_bytes: settings.phase1_min_file_mb * 1024 * 1024,
@@ -263,8 +291,8 @@ pub async fn start_scan(
         max_candidates: 250,
     };
 
-    let candidates = build_phase1_queue(&tree, &fold, &phase1_cfg);
-    let phase1_node_indices: HashSet<u32> = candidates.iter().map(|c| c.node_idx).collect();
+    let phase1_candidates = build_phase1_queue(&tree, &fold, &phase1_cfg);
+    let phase1_node_indices: HashSet<u32> = phase1_candidates.iter().map(|c| c.node_idx).collect();
 
     let phase2_cfg = Phase2Config {
         min_old_file_bytes: 10 * 1024 * 1024,
@@ -273,7 +301,7 @@ pub async fn start_scan(
         min_remnant_bytes: 5 * 1024 * 1024,
         max_candidates: 250,
     };
-    let p2_start_id = (candidates.len() as u32) + 1;
+    let p2_start_id = (phase1_candidates.len() as u32) + 1;
     let phase2_candidates = build_phase2_queue(
         &tree,
         &fold,
@@ -281,6 +309,69 @@ pub async fn start_scan(
         p2_start_id,
         &phase2_cfg,
     );
+
+    let resp = PreparedScanResponse {
+        target_path: target_path.clone(),
+        total_files: tree.total_files,
+        total_dirs: tree.total_dirs,
+        total_bytes: tree.total_bytes,
+        folded_dir_count: fold.folded_dir_count,
+        skipped_errors: tree.skipped_errors,
+        duration_ms: tree.duration_ms,
+        phase1_count: phase1_candidates.len(),
+        phase2_count: phase2_candidates.len(),
+        total_candidates: phase1_candidates.len() + phase2_candidates.len(),
+    };
+
+    let mut prep_guard = state
+        .prepared
+        .lock()
+        .map_err(|_| "Hazırlık kilidi alınamadı".to_string())?;
+    *prep_guard = Some(PreparedScan {
+        target_path,
+        tree,
+        fold,
+        phase1_candidates,
+        phase2_candidates,
+        phase1_node_indices,
+    });
+
+    Ok(resp)
+}
+
+/// Aşama 3 + 4: Kullanıcı seçimine göre AI veya hızlı yerel analiz + SHA-256 kopya tespiti.
+#[tauri::command]
+pub async fn finalize_scan(
+    use_ai: bool,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<ScanSummaryResponse, String> {
+    state.cancel_flag.store(false, Ordering::Relaxed);
+    let cancel_flag = Arc::clone(&state.cancel_flag);
+    let settings = state
+        .settings
+        .lock()
+        .map_err(|_| "Ayar kilidi alınamadı".to_string())?
+        .clone();
+
+    let prepared = {
+        let mut prep_guard = state
+            .prepared
+            .lock()
+            .map_err(|_| "Hazırlık kilidi alınamadı".to_string())?;
+        prep_guard
+            .take()
+            .ok_or_else(|| "Tamamlanacak bekleyen tarama bulunamadı.".to_string())?
+    };
+
+    let PreparedScan {
+        target_path,
+        tree,
+        fold,
+        phase1_candidates,
+        phase2_candidates,
+        phase1_node_indices,
+    } = prepared;
 
     let _ = app.emit(
         "scan://progress",
@@ -295,10 +386,10 @@ pub async fn start_scan(
         },
     );
 
-    // 2) Faz 1 + Faz 2 AI / Yerel Yedek Analiz
     let (mut scored_items, mut token_stats) = analyze_candidates(
-        candidates,
+        phase1_candidates,
         AnalysisPhase::Phase1,
+        use_ai,
         &settings,
         &state.cache,
         &cancel_flag,
@@ -310,6 +401,7 @@ pub async fn start_scan(
     let (mut phase2_items, p2_stats) = analyze_candidates(
         phase2_candidates,
         AnalysisPhase::Phase2,
+        use_ai,
         &settings,
         &state.cache,
         &cancel_flag,
@@ -326,7 +418,6 @@ pub async fn start_scan(
     token_stats.items_sent_to_ai += p2_stats.items_sent_to_ai;
     token_stats.items_fallback += p2_stats.items_fallback;
 
-    // 3) İki aşamalı SHA-256 kopya tespiti (otomatik tek tarama içinde)
     let _ = app.emit(
         "scan://progress",
         ScanProgress {
@@ -406,6 +497,16 @@ pub async fn start_scan(
 }
 
 #[tauri::command]
+pub async fn start_scan(
+    target_path: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<ScanSummaryResponse, String> {
+    prepare_scan(target_path, app.clone(), state.clone()).await?;
+    finalize_scan(true, app, state).await
+}
+
+#[tauri::command]
 pub async fn run_phase2(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -460,6 +561,7 @@ pub async fn run_phase2(
     let (mut phase2_items, p2_stats) = analyze_candidates(
         candidates,
         AnalysisPhase::Phase2,
+        true,
         &settings,
         &state.cache,
         &cancel_flag,
@@ -522,6 +624,7 @@ pub fn export_report(
 async fn analyze_candidates(
     candidates: Vec<CandidateItem>,
     phase: AnalysisPhase,
+    use_ai: bool,
     settings: &RuntimeSettings,
     cache_mutex: &Mutex<AssessmentCache>,
     cancel_flag: &Arc<AtomicBool>,
@@ -558,7 +661,11 @@ async fn analyze_candidates(
         return Ok((all_scored, stats));
     }
 
-    let api_key = settings.load_api_key().ok().flatten();
+    let api_key = if use_ai {
+        settings.load_api_key().ok().flatten()
+    } else {
+        None
+    };
     let batch_size = settings.batch_size.clamp(10, 35);
     let chunks: Vec<Vec<CandidateItem>> = split
         .for_ai

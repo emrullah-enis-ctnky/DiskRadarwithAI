@@ -43,6 +43,8 @@ pub fn run() {
             commands::update_settings,
             commands::verify_and_list_models,
             commands::test_gemini_connection,
+            commands::prepare_scan,
+            commands::finalize_scan,
             commands::start_scan,
             commands::cancel_scan,
             commands::run_phase2,
