@@ -230,31 +230,76 @@ pub fn score_locally(item: &CandidateItem) -> AiAssessment {
         };
     }
 
-    // Varsayılan sade ve anlaşılır açıklama (klasör bağlamıyla birlikte)
-    let parent_name = Path::new(&item.path)
-        .parent()
-        .and_then(|p| p.file_name())
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_default();
+    // Yedek bağlam çıkarımı: üst klasör zincirinden anlamlı uygulama/yedek adını bul
+    if lower_path.contains("/backup") || lower_path.contains("/yedek") {
+        let app_hint = extract_meaningful_app_name(&item.path);
+        let reason = match app_hint {
+            Some(app) => format!("{app} için oluşturulmuş yedek dosyası."),
+            None => "Bir uygulamaya veya cihaza ait yedek (backup) dosyası.".to_string(),
+        };
+        return AiAssessment {
+            id: item.id,
+            risk_level: RiskLevel::Incele,
+            importance_score: 6,
+            category: "Yedek".to_string(),
+            reason_tr: reason,
+            check_tip_tr: "Eski bir yedekse ve güncel kopyanız varsa kaldırılabilir.".to_string(),
+            source: AnalysisSource::LocalFallback,
+        };
+    }
 
+    let app_hint = extract_meaningful_app_name(&item.path);
     let reason = if item.item_type == CandidateType::FoldedDir {
-        format!(
-            "{} dosya içeren büyük klasör.",
-            item.file_count
-        )
-    } else if !parent_name.is_empty() {
-        format!("{parent_name} klasöründeki büyük dosya.")
+        match app_hint {
+            Some(app) => format!("{app} uygulamasına ait {} dosyalık veri klasörü.", item.file_count),
+            None => format!("{} dosya içeren uygulama veri klasörü.", item.file_count),
+        }
     } else {
-        "Yüksek yer kaplayan dosya.".to_string()
+        match app_hint {
+            Some(app) => format!("{app} uygulamasına ait veri dosyası."),
+            None => "Uygulama veya kullanıcı veri dosyası.".to_string(),
+        }
     };
 
     AiAssessment {
         id: item.id,
         risk_level: RiskLevel::Incele,
         importance_score: 5,
-        category: "Diğer".to_string(),
+        category: "Uygulama Verisi".to_string(),
         reason_tr: reason,
         check_tip_tr: String::new(),
         source: AnalysisSource::LocalFallback,
     }
+}
+
+/// Rastgele ID/hash klasörlerini (`170_E658703` gibi) atlayıp anlamlı uygulama veya
+/// üst klasör adını çıkarır.
+fn extract_meaningful_app_name(path: &str) -> Option<String> {
+    let normalized = path.replace('\\', "/");
+    let skip = [
+        "mnt", "media", "home", "users", "user", "appdata", "local", "roaming",
+        "programdata", "windows", "current", "data", "files", "backup", "backups",
+        "temp", "tmp", "cache", "downloads", "documents", "desktop",
+    ];
+
+    let segments: Vec<&str> = normalized.split('/').filter(|s| !s.is_empty()).collect();
+    if segments.len() < 2 {
+        return None;
+    }
+
+    // Dosya adını hariç tutup geriye doğru en anlamlı klasör adını bul
+    for &seg in segments[..segments.len() - 1].iter().rev() {
+        let lower = seg.to_ascii_lowercase();
+        if skip.contains(&lower.as_str()) {
+            continue;
+        }
+        // Çoğunlukla rakam/hex/alt-çizgi olan rastgele ID klasörlerini atla (örn. 170_E658703)
+        let alpha_count = seg.chars().filter(|c| c.is_ascii_alphabetic()).count();
+        let digit_count = seg.chars().filter(|c| c.is_ascii_digit()).count();
+        if alpha_count < 3 || digit_count > alpha_count {
+            continue;
+        }
+        return Some(seg.to_string());
+    }
+    None
 }

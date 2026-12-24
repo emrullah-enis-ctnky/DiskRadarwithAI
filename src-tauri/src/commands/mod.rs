@@ -418,6 +418,9 @@ pub async fn finalize_scan(
     token_stats.items_cached += p2_stats.items_cached;
     token_stats.items_sent_to_ai += p2_stats.items_sent_to_ai;
     token_stats.items_fallback += p2_stats.items_fallback;
+    if token_stats.last_ai_error.is_none() {
+        token_stats.last_ai_error = p2_stats.last_ai_error;
+    }
 
     let _ = app.emit(
         "scan://progress",
@@ -670,10 +673,10 @@ async fn analyze_candidates(
 
     // Token ekonomisi + hız:
     // Yalnızca belirsiz (İNCELE) öğeler 25'lik paralel paketlerle AI'a gönderilir
-    // (Faz 1 maks 75 -> 3 paralel istek, Faz 2 maks 25 -> 1 istek).
+    // (Faz 1 maks 125 -> 5 paralel paket, Faz 2 maks 50 -> 2 paket).
     let ai_item_cap = match phase {
-        AnalysisPhase::Phase1 => 75,
-        AnalysisPhase::Phase2 => 25,
+        AnalysisPhase::Phase1 => 125,
+        AnalysisPhase::Phase2 => 50,
     };
     let mut for_ai = split.for_ai;
     let overflow: Vec<CandidateItem> = if for_ai.len() > ai_item_cap {
@@ -756,6 +759,9 @@ async fn analyze_candidates(
                 stats.estimated_output_tokens += local_stats.estimated_output_tokens;
                 stats.items_sent_to_ai += local_stats.items_sent_to_ai;
                 stats.items_fallback += local_stats.items_fallback;
+                if stats.last_ai_error.is_none() {
+                    stats.last_ai_error = local_stats.last_ai_error;
+                }
 
                 let mut batch_scored = Vec::with_capacity(chunk.len());
                 {

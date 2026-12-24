@@ -90,6 +90,7 @@ export interface TokenStats {
   itemsCached: number;
   itemsSentToAi: number;
   itemsFallback: number;
+  lastAiError?: string | null;
 }
 
 export interface AnalysisBatchEvent {

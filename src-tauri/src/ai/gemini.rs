@@ -258,14 +258,17 @@ impl GeminiClient {
                                     return Ok(reconcile_batch(batch, structured.items, stats));
                                 }
                                 Ok(_) => {
-                                    eprintln!("[DiskRadar AI] Boş JSON items listesi döndü ({model})");
+                                    stats.last_ai_error =
+                                        Some(format!("Model boş yanıt döndü ({model})."));
                                 }
                                 Err(e) => {
-                                    eprintln!("[DiskRadar AI] JSON ayrıştırma hatası ({model}): {e}");
+                                    stats.last_ai_error =
+                                        Some(format!("AI JSON yanıtı okunamadı ({model}): {e}"));
                                 }
                             }
                         } else {
-                            eprintln!("[DiskRadar AI] Yanıtta metin parçası bulunamadı ({model})");
+                            stats.last_ai_error =
+                                Some(format!("AI yanıtında metin bulunamadı ({model})."));
                         }
                     }
                     break;
@@ -278,7 +281,11 @@ impl GeminiClient {
                     if resp.status() == StatusCode::TOO_MANY_REQUESTS
                         || resp.status().is_server_error() =>
                 {
+                    let status = resp.status();
                     if attempt == MAX_RETRIES {
+                        stats.last_ai_error = Some(format!(
+                            "Gemini hız/kota sınırına takıldı ({status}); yerel analize geçildi."
+                        ));
                         break;
                     }
                     let wait_secs = resp
@@ -294,15 +301,15 @@ impl GeminiClient {
                 Ok(resp) => {
                     let status = resp.status();
                     let body = resp.text().await.unwrap_or_default();
-                    eprintln!(
-                        "[DiskRadar AI] API hatası ({model}, {status}): {}",
-                        body.chars().take(240).collect::<String>()
-                    );
+                    let short = body.chars().take(160).collect::<String>();
+                    stats.last_ai_error = Some(format!(
+                        "Gemini API hatası ({model}, {status}): {short}"
+                    ));
                     break;
                 }
                 Err(e) => {
-                    eprintln!("[DiskRadar AI] Ağ hatası ({model}): {e}");
                     if attempt == MAX_RETRIES {
+                        stats.last_ai_error = Some(format!("Gemini bağlantı hatası ({model}): {e}"));
                         break;
                     }
                     sleep_cancellable(Duration::from_secs(backoff_secs), cancel_flag).await?;

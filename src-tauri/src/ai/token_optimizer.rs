@@ -80,13 +80,13 @@ pub fn partition_candidates(
 /// Uzun JSON anahtarları yerine ultra-kompakt pipe-delimited tablo satırları üretir.
 /// Girdi token'larında ~%45–65 tasarruf sağlar.
 pub fn build_compact_batch_prompt(batch: &[CandidateItem]) -> String {
-    let mut out = String::with_capacity(batch.len() * 96 + 320);
+    let mut out = String::with_capacity(batch.len() * 96 + 380);
     out.push_str(
-        "Disk analiz uzmanısın. Aşağıdaki maskelenmiş İNCELE öğelerinin hangi uygulama, oyun veya sisteme ait olduğunu belirle.\n\
+        "Disk analiz uzmanısın. Her öğenin tam klasör yoluna ve dosya adına bakarak neye ait olduğunu akıllıca çıkar.\n\
          Kurallar:\n\
-         - reason_tr: En fazla 14 kelime. Dosyanın neye ait olduğunu açıkça yaz (örn: 'BeamNG.drive harita modu arşivi', 'NVIDIA sürücü kurulum paketi').\n\
-         - check_tip_tr: En fazla 10 kelime, kısa kontrol önerisi (gerekmiyorsa boş string '').\n\
-         - Oyun modları ve aktif oyun verileri için category='Oyun / Mod' kullan ve silinmemesi gerekiyorsa İNCELE veya DOKUNMA ver.\n\
+         - reason_tr: En fazla 15 kelime, son kullanıcı diliyle ne olduğunu söyle. Üst klasörlerden bağlam çıkar (örn: 'Apple cihaz yedeği (Backup klasöründe)', 'NVIDIA ekran kartı sürücü paketi', 'BeamNG.drive oyunu harita modu', 'Docker sanal disk görüntüsü'). Asla 'büyük dosya' gibi boş genelleme yazma.\n\
+         - check_tip_tr: Kısa, pratik kontrol ipucu (gerekmiyorsa boş string '').\n\
+         - category: Kısa Türkçe kategori (Önbellek, Arşiv, Kurulum Dosyası, Yedek, Oyun / Mod, Medya, Uygulama Verisi, Belge, Sistem/Sürücü vb.).\n\
          Ön ekler: ~=/home/USER, %L=AppData\\Local, %R=AppData\\Roaming\n\
          Biçim: id|tür(F/D)|yol|MB|yaş_gün|dosya|uzantı\n",
     );

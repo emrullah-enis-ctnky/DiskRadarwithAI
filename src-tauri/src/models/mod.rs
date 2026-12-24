@@ -177,6 +177,7 @@ pub struct TokenStats {
     pub items_cached: u64,
     pub items_sent_to_ai: u64,
     pub items_fallback: u64,
+    pub last_ai_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

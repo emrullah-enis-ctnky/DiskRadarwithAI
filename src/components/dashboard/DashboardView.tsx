@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Download, FolderOpen, Search, Sparkles } from "lucide-react";
+import { Check, Copy, Download, FolderOpen, Radar, Search, Sparkles } from "lucide-react";
 import type {
   DuplicateGroup,
   ExportFormat,
@@ -136,7 +136,7 @@ export function DashboardView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-      <section className="card" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      <section className="card summary-sticky">
         <div
           style={{
             display: "flex",
@@ -168,7 +168,7 @@ export function DashboardView({
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: "8px", alignItems: "center", position: "relative" }}>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", position: "relative" }}>
             <div style={{ position: "relative" }}>
               <button className="btn" onClick={() => setExportOpen((o) => !o)}>
                 <Download size={14} />
@@ -216,7 +216,8 @@ export function DashboardView({
               )}
             </div>
 
-            <button className="btn btn-primary" onClick={onNewScan}>
+            <button className="btn btn-primary btn-cta" onClick={onNewScan}>
+              <Radar size={16} />
               <span>Yeni Tarama</span>
             </button>
           </div>
@@ -261,6 +262,13 @@ export function DashboardView({
           )}
         </div>
       </section>
+
+      {summary.tokenStats?.lastAiError &&
+        summary.tokenStats.itemsSentToAi === 0 && (
+          <div className="alert-error">
+            {summary.tokenStats.lastAiError}
+          </div>
+        )}
 
       <section className="card">
         <div className="tabs-bar">
