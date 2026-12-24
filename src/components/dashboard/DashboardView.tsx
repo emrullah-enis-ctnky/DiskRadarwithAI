@@ -3,8 +3,6 @@ import {
   Check,
   Copy,
   Download,
-  File,
-  Folder,
   FolderOpen,
   Search,
 } from "lucide-react";
@@ -16,6 +14,7 @@ import type {
   ScoredItem,
 } from "../../types";
 import { formatAge, formatBytes } from "../../utils/format";
+import { ItemIcon } from "../common/ItemIcon";
 
 interface DashboardViewProps {
   summary: ScanSummaryResponse;
@@ -449,12 +448,8 @@ export function DashboardView({
                               {formatBytes(item.sizeBytes)}
                             </td>
                             <td>
-                              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                {item.itemType === "folded_dir" ? (
-                                  <Folder size={15} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
-                                ) : (
-                                  <File size={15} color="var(--text-muted)" style={{ flexShrink: 0 }} />
-                                )}
+                              <div style={{ display: "flex", alignItems: "center", gap: "11px" }}>
+                                <ItemIcon item={item} size="sm" />
                                 <div style={{ minWidth: 0 }}>
                                   <span className="item-name" title={item.path}>
                                     {name}
@@ -507,7 +502,7 @@ export function DashboardView({
 
               <aside className="detail-panel">
                 {selectedItem ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                     <div
                       style={{
                         display: "flex",
@@ -523,24 +518,31 @@ export function DashboardView({
                       </span>
                     </div>
 
-                    <div>
-                      <div style={{ fontSize: "22px", fontWeight: 700, letterSpacing: "-0.02em" }}>
-                        {formatBytes(selectedItem.sizeBytes)}
-                      </div>
-                      <div
-                        className="mono"
-                        style={{
-                          fontSize: "11px",
-                          color: "var(--text-secondary)",
-                          wordBreak: "break-all",
-                          marginTop: "8px",
-                          padding: "8px 10px",
-                          background: "var(--bg-surface)",
-                          borderRadius: "var(--radius-sm)",
-                          border: "1px solid var(--border-subtle)",
-                        }}
-                      >
-                        {selectedItem.path}
+                    <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+                      <ItemIcon item={selectedItem} size="lg" />
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontSize: "15px",
+                            fontWeight: 700,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                          title={splitPathParts(selectedItem.path).name}
+                        >
+                          {splitPathParts(selectedItem.path).name}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "22px",
+                            fontWeight: 700,
+                            letterSpacing: "-0.02em",
+                            marginTop: "2px",
+                          }}
+                        >
+                          {formatBytes(selectedItem.sizeBytes)}
+                        </div>
                       </div>
                     </div>
 
