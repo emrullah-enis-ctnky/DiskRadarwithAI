@@ -2,15 +2,16 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
-use tokio::sync::Semaphore;
-use tokio::task::JoinSet;
 
 use crate::ai::fallback::score_locally;
 use crate::ai::gemini::GeminiClient;
-use crate::ai::token_optimizer::{partition_candidates, AssessmentCache};
+use crate::ai::token_optimizer::{
+    group_by_folder_representative, partition_candidates, AssessmentCache,
+};
 use crate::config::settings::RuntimeSettings;
 use crate::duplicates::hasher::find_duplicates;
 use crate::export::write_report_to_file;
@@ -671,129 +672,116 @@ async fn analyze_candidates(
         None
     };
 
-    // Token ekonomisi + hız:
-    // Yalnızca belirsiz (İNCELE) öğeler 25'lik paralel paketlerle AI'a gönderilir
-    // (Faz 1 maks 125 -> 5 paralel paket, Faz 2 maks 50 -> 2 paket).
-    let ai_item_cap = match phase {
-        AnalysisPhase::Phase1 => 125,
-        AnalysisPhase::Phase2 => 50,
+    // Free-Tier Dostu Mimari:
+    // 1) Aynı klasörde aynı uzantılı kardeş dosyalar tek temsilcide birleştirilir
+    //    (örn. 25 mod .zip -> 1 temsilci, AI yanıtı tüm kardeşlere yayılır).
+    // 2) Temsilciler 55'lik büyük paketlerle SIRALI (burst olmadan, 1-2 istek toplam)
+    //    gönderilir; böylece 5-15 RPM ücretsiz kota bile asla 429'a takılmaz!
+    let mut grouped = group_by_folder_representative(split.for_ai);
+    stats.tokens_saved_locally += grouped.collapsed_count * 65;
+
+    let rep_cap = match phase {
+        AnalysisPhase::Phase1 => 110, // Maks 2 paket (çoğunlukla tek 1 istek!)
+        AnalysisPhase::Phase2 => 55,  // Maks 1 paket
     };
-    let mut for_ai = split.for_ai;
-    let overflow: Vec<CandidateItem> = if for_ai.len() > ai_item_cap {
-        for_ai.split_off(ai_item_cap)
+    let overflow_reps: Vec<CandidateItem> = if grouped.representatives.len() > rep_cap {
+        grouped.representatives.split_off(rep_cap)
     } else {
         Vec::new()
     };
 
-    for cand in &overflow {
+    for rep in &overflow_reps {
         stats.items_fallback += 1;
-        let assess = score_locally(cand);
-        all_scored.push(merge_scored_item(cand, assess));
+        let assess = score_locally(rep);
+        all_scored.push(merge_scored_item(rep, assess.clone()));
+        if let Some(siblings) = grouped.siblings_by_rep_id.remove(&rep.id) {
+            for sib in siblings {
+                let mut sib_assess = assess.clone();
+                sib_assess.id = sib.id;
+                all_scored.push(merge_scored_item(&sib, sib_assess));
+            }
+        }
     }
 
-    let batch_size = 25usize;
-    let chunks: Vec<Vec<CandidateItem>> = for_ai.chunks(batch_size).map(|c| c.to_vec()).collect();
+    let batch_size = 55usize;
+    let chunks: Vec<Vec<CandidateItem>> = grouped
+        .representatives
+        .chunks(batch_size)
+        .map(|c| c.to_vec())
+        .collect();
     let total_batches = chunks.len() as u32;
 
     match api_key {
         Some(key) => {
             let client = GeminiClient::new()?;
-            let key_arc = Arc::new(key.as_str().to_string());
-            let model_arc = Arc::new(settings.model.clone());
-            let thinking_arc = Arc::new(settings.thinking_level.clone());
-            let sem = Arc::new(Semaphore::new(3));
-            let mut join_set = JoinSet::new();
-
-            for (idx, chunk) in chunks.into_iter().enumerate() {
-                let client_c = client.clone();
-                let key_c = Arc::clone(&key_arc);
-                let model_c = Arc::clone(&model_arc);
-                let thinking_c = Arc::clone(&thinking_arc);
-                let cancel_c = Arc::clone(cancel_flag);
-                let sem_c = Arc::clone(&sem);
-
-                join_set.spawn(async move {
-                    let _permit = sem_c
-                        .acquire_owned()
-                        .await
-                        .map_err(|_| AppError::Cancelled)?;
-                    let mut local_stats = TokenStats::default();
-                    let assessments = client_c
-                        .analyze_batch(
-                            &key_c,
-                            &model_c,
-                            &thinking_c,
-                            phase,
-                            &chunk,
-                            &cancel_c,
-                            &mut local_stats,
-                        )
-                        .await?;
-                    Ok::<(usize, Vec<CandidateItem>, Vec<crate::models::AiAssessment>, TokenStats), AppError>((
-                        idx,
-                        chunk,
-                        assessments,
-                        local_stats,
-                    ))
-                });
-            }
-
-            let mut completed_batches = 0u32;
-            while let Some(joined) = join_set.join_next().await {
+            for (idx, chunk) in chunks.iter().enumerate() {
                 if cancel_flag.load(Ordering::Relaxed) {
-                    join_set.abort_all();
                     return Err(AppError::Cancelled);
                 }
 
-                let (_idx, chunk, assessments, local_stats) = match joined {
-                    Ok(Ok(res)) => res,
-                    Ok(Err(AppError::Cancelled)) => {
-                        join_set.abort_all();
-                        return Err(AppError::Cancelled);
-                    }
-                    Ok(Err(e)) => return Err(e),
-                    Err(e) => return Err(AppError::Ai(format!("Paralel AI görev hatası: {e}"))),
-                };
-
-                stats.estimated_input_tokens += local_stats.estimated_input_tokens;
-                stats.estimated_output_tokens += local_stats.estimated_output_tokens;
-                stats.items_sent_to_ai += local_stats.items_sent_to_ai;
-                stats.items_fallback += local_stats.items_fallback;
-                if stats.last_ai_error.is_none() {
-                    stats.last_ai_error = local_stats.last_ai_error;
-                }
+                let assessments = client
+                    .analyze_batch(
+                        key.as_str(),
+                        &settings.model,
+                        &settings.thinking_level,
+                        phase,
+                        chunk,
+                        cancel_flag,
+                        &mut stats,
+                    )
+                    .await?;
 
                 let mut batch_scored = Vec::with_capacity(chunk.len());
                 {
                     let mut cache = cache_mutex
                         .lock()
                         .map_err(|_| AppError::Ai("Önbellek kilidi alınamadı".to_string()))?;
-                    for (cand, assess) in chunk.iter().zip(assessments) {
-                        cache.insert(cand, &assess);
-                        batch_scored.push(merge_scored_item(cand, assess));
+                    for (rep, assess) in chunk.iter().zip(assessments) {
+                        cache.insert(rep, &assess);
+                        batch_scored.push(merge_scored_item(rep, assess.clone()));
+
+                        if let Some(siblings) = grouped.siblings_by_rep_id.remove(&rep.id) {
+                            for sib in siblings {
+                                let mut sib_assess = assess.clone();
+                                sib_assess.id = sib.id;
+                                cache.insert(&sib, &sib_assess);
+                                batch_scored.push(merge_scored_item(&sib, sib_assess));
+                            }
+                        }
                     }
                 }
 
-                completed_batches += 1;
                 all_scored.extend(batch_scored.iter().cloned());
                 let _ = app.emit(
                     "analysis://batch",
                     AnalysisBatchEvent {
                         phase,
-                        batch_index: completed_batches,
+                        batch_index: (idx + 1) as u32,
                         total_batches,
                         items: batch_scored,
                         token_stats: stats.clone(),
                     },
                 );
+
+                // İkinci bir paket varsa free-tier RPM patlamasını önlemek için kısa ara
+                if idx + 1 < chunks.len() {
+                    tokio::time::sleep(Duration::from_secs(4)).await;
+                }
             }
         }
         None => {
-            let mut batch_scored = Vec::with_capacity(for_ai.len());
-            for cand in &for_ai {
+            let mut batch_scored = Vec::with_capacity(grouped.representatives.len());
+            for rep in &grouped.representatives {
                 stats.items_fallback += 1;
-                let assess = score_locally(cand);
-                batch_scored.push(merge_scored_item(cand, assess));
+                let assess = score_locally(rep);
+                batch_scored.push(merge_scored_item(rep, assess.clone()));
+                if let Some(siblings) = grouped.siblings_by_rep_id.remove(&rep.id) {
+                    for sib in siblings {
+                        let mut sib_assess = assess.clone();
+                        sib_assess.id = sib.id;
+                        batch_scored.push(merge_scored_item(&sib, sib_assess));
+                    }
+                }
             }
             all_scored.extend(batch_scored.iter().cloned());
             let _ = app.emit(

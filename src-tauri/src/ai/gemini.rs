@@ -127,7 +127,15 @@ impl GeminiClient {
                     .iter()
                     .any(|method| method == "generateContent");
                 let id = m.name.strip_prefix("models/").unwrap_or(&m.name);
-                supports_gen && id.starts_with("gemini") && !id.contains("embedding")
+                let lower = id.to_ascii_lowercase();
+                supports_gen
+                    && lower.starts_with("gemini")
+                    && !lower.contains("embedding")
+                    && !lower.contains("image")
+                    && !lower.contains("tts")
+                    && !lower.contains("audio")
+                    && !lower.contains("robotics")
+                    && !lower.contains("computer-use")
             })
             .map(|m| {
                 let id = m
@@ -140,7 +148,24 @@ impl GeminiClient {
             })
             .collect();
 
-        models.sort_by(|a, b| a.id.cmp(&b.id));
+        // Free-tier dostu hızlı Flash-Lite / Flash modellerini listenin en üstüne al
+        models.sort_by(|a, b| {
+            let rank = |id: &str| -> u8 {
+                let l = id.to_ascii_lowercase();
+                if l.contains("flash-lite") && !l.contains("preview") && !l.contains("exp") {
+                    0
+                } else if l.contains("flash") && !l.contains("preview") && !l.contains("exp") {
+                    1
+                } else if l.contains("flash") {
+                    2
+                } else if l.contains("pro") && !l.contains("preview") {
+                    3
+                } else {
+                    4
+                }
+            };
+            rank(&a.id).cmp(&rank(&b.id)).then_with(|| a.id.cmp(&b.id))
+        });
         if models.is_empty() {
             return Err(AppError::Ai(
                 "Bu API anahtarıyla kullanılabilir Gemini modeli bulunamadı.".to_string(),
@@ -208,17 +233,17 @@ impl GeminiClient {
             (_, lvl) => lvl,
         };
 
-        // Önce kullanıcı seçimiyle dene; model `thinkingConfig` desteklemiyorsa (HTTP 400)
-        // otomatik olarak `thinkingConfig` olmadan tek seferde tekrar dener.
         let mut include_thinking = !effective_thinking.is_empty() && effective_thinking != "off";
-        let url = format!("{GEMINI_API_BASE}/{model}:generateContent");
-        let mut backoff_secs = 1u64;
+        let mut active_model = model.to_string();
+        let mut tried_lite_fallback = false;
+        let mut backoff_secs = 2u64;
 
         for attempt in 0..=MAX_RETRIES {
             if cancel_flag.load(Ordering::Relaxed) {
                 return Err(AppError::Cancelled);
             }
 
+            let url = format!("{GEMINI_API_BASE}/{active_model}:generateContent");
             let mut generation_config = json!({
                 "responseMimeType": "application/json",
                 "responseSchema": response_json_schema(),
@@ -255,20 +280,22 @@ impl GeminiClient {
                                 Ok(structured) if !structured.items.is_empty() => {
                                     stats.estimated_input_tokens += est_in;
                                     stats.estimated_output_tokens += estimate_tokens(cleaned);
+                                    stats.last_ai_error = None;
                                     return Ok(reconcile_batch(batch, structured.items, stats));
                                 }
                                 Ok(_) => {
                                     stats.last_ai_error =
-                                        Some(format!("Model boş yanıt döndü ({model})."));
+                                        Some(format!("Model boş yanıt döndü ({active_model})."));
                                 }
                                 Err(e) => {
-                                    stats.last_ai_error =
-                                        Some(format!("AI JSON yanıtı okunamadı ({model}): {e}"));
+                                    stats.last_ai_error = Some(format!(
+                                        "AI JSON yanıtı okunamadı ({active_model}): {e}"
+                                    ));
                                 }
                             }
                         } else {
                             stats.last_ai_error =
-                                Some(format!("AI yanıtında metin bulunamadı ({model})."));
+                                Some(format!("AI yanıtında metin bulunamadı ({active_model})."));
                         }
                     }
                     break;
@@ -282,9 +309,20 @@ impl GeminiClient {
                         || resp.status().is_server_error() =>
                 {
                     let status = resp.status();
+                    // Free tier kota 429'unda önce daha yüksek kotalı flash-lite modeline otomatik düşmeyi dene
+                    if status == StatusCode::TOO_MANY_REQUESTS
+                        && !tried_lite_fallback
+                        && !active_model.contains("flash-lite")
+                    {
+                        tried_lite_fallback = true;
+                        active_model = "gemini-2.5-flash-lite".to_string();
+                        include_thinking = false;
+                        sleep_cancellable(Duration::from_secs(2), cancel_flag).await?;
+                        continue;
+                    }
                     if attempt == MAX_RETRIES {
                         stats.last_ai_error = Some(format!(
-                            "Gemini hız/kota sınırına takıldı ({status}); yerel analize geçildi."
+                            "Gemini ücretsiz kota sınırına ulaşıldı ({status}); Ayarlar'dan Flash-Lite modelini seçip biraz bekleyerek tekrar deneyebilirsiniz."
                         ));
                         break;
                     }
@@ -294,26 +332,27 @@ impl GeminiClient {
                         .and_then(|h| h.to_str().ok())
                         .and_then(|s| s.parse::<u64>().ok())
                         .unwrap_or(backoff_secs)
-                        .min(6);
+                        .min(12);
                     sleep_cancellable(Duration::from_secs(wait_secs), cancel_flag).await?;
-                    backoff_secs = (backoff_secs * 2).min(5);
+                    backoff_secs = (backoff_secs * 2).min(10);
                 }
                 Ok(resp) => {
                     let status = resp.status();
                     let body = resp.text().await.unwrap_or_default();
                     let short = body.chars().take(160).collect::<String>();
                     stats.last_ai_error = Some(format!(
-                        "Gemini API hatası ({model}, {status}): {short}"
+                        "Gemini API hatası ({active_model}, {status}): {short}"
                     ));
                     break;
                 }
                 Err(e) => {
                     if attempt == MAX_RETRIES {
-                        stats.last_ai_error = Some(format!("Gemini bağlantı hatası ({model}): {e}"));
+                        stats.last_ai_error =
+                            Some(format!("Gemini bağlantı hatası ({active_model}): {e}"));
                         break;
                     }
                     sleep_cancellable(Duration::from_secs(backoff_secs), cancel_flag).await?;
-                    backoff_secs = (backoff_secs * 2).min(4);
+                    backoff_secs = (backoff_secs * 2).min(6);
                 }
             }
         }

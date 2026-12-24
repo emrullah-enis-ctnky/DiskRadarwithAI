@@ -38,6 +38,50 @@ pub struct OptimizationSplit {
     pub stats: TokenStats,
 }
 
+pub struct RepresentativeGrouping {
+    pub representatives: Vec<CandidateItem>,
+    pub siblings_by_rep_id: HashMap<u32, Vec<CandidateItem>>,
+    pub collapsed_count: u64,
+}
+
+/// Aynı klasör içinde aynı uzantıya sahip birden fazla dosya varsa (örn. aynı klasörde
+/// 20 adet `.zip` modu) hepsini ayrı ayrı AI'a göndermek yerine yalnızca en büyük 1 temsilciyi
+/// gönderir; AI yanıtı tüm kardeş dosyalara uygulanır (sıfır ek token, sıfır ek istek).
+pub fn group_by_folder_representative(items: Vec<CandidateItem>) -> RepresentativeGrouping {
+    let mut representatives = Vec::new();
+    let mut siblings_by_rep_id: HashMap<u32, Vec<CandidateItem>> = HashMap::new();
+    let mut key_to_rep_id: HashMap<(String, String), u32> = HashMap::new();
+    let mut collapsed_count = 0u64;
+
+    for item in items {
+        if item.item_type == CandidateType::File {
+            let norm = item.path.replace('\\', "/");
+            if let Some(slash) = norm.rfind('/') {
+                let parent = norm[..slash].to_ascii_lowercase();
+                let ext = item
+                    .top_extensions
+                    .first()
+                    .map(|s| s.split(':').next().unwrap_or("").to_ascii_lowercase())
+                    .unwrap_or_default();
+                let key = (parent, ext);
+                if let Some(&rep_id) = key_to_rep_id.get(&key) {
+                    siblings_by_rep_id.entry(rep_id).or_default().push(item);
+                    collapsed_count += 1;
+                    continue;
+                }
+                key_to_rep_id.insert(key, item.id);
+            }
+        }
+        representatives.push(item);
+    }
+
+    RepresentativeGrouping {
+        representatives,
+        siblings_by_rep_id,
+        collapsed_count,
+    }
+}
+
 /// 5 Katmanlı Token Optimizasyonu'nun ön eleme ve önbellek katmanı.
 pub fn partition_candidates(
     candidates: Vec<CandidateItem>,
@@ -151,5 +195,29 @@ mod tests {
         let prompt = build_compact_batch_prompt(&items);
         assert!(prompt.contains("~/Downloads/ubuntu-24.04-desktop.iso"));
         assert!(!prompt.contains("enis27"));
+    }
+
+    #[test]
+    fn groups_same_folder_same_ext_into_single_representative() {
+        let mk = |id: u32, name: &str| CandidateItem {
+            id,
+            node_idx: id,
+            path: format!("/mnt/windows/Games/mods/{name}"),
+            item_type: CandidateType::File,
+            size_bytes: 500_000_000,
+            age_days: 30,
+            file_count: 1,
+            top_extensions: vec!["zip".to_string()],
+            fold_reason: None,
+            phase: AnalysisPhase::Phase1,
+        };
+        let grouped = group_by_folder_representative(vec![
+            mk(1, "mod_a.zip"),
+            mk(2, "mod_b.zip"),
+            mk(3, "mod_c.zip"),
+        ]);
+        assert_eq!(grouped.representatives.len(), 1);
+        assert_eq!(grouped.collapsed_count, 2);
+        assert_eq!(grouped.siblings_by_rep_id.get(&1).map(Vec::len), Some(2));
     }
 }
