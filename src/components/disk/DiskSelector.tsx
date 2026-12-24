@@ -35,11 +35,11 @@ export function DiskSelector({
         }}
       >
         <div>
-          <h1 style={{ fontSize: "20px", fontWeight: 700 }}>
-            1. Hedef Disk veya Klasör Seç
+          <h1 style={{ fontSize: "19px", fontWeight: 700, letterSpacing: "-0.02em" }}>
+            Disk veya Klasör Seç
           </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
-            Sanal dosya sistemleri ve kritik sistem yolları Hard-Block kalkanıyla otomatik hariç tutulur.
+          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "3px" }}>
+            Sistem yolları otomatik korunur.
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
@@ -59,10 +59,10 @@ export function DiskSelector({
           const isSelected = selectedPath === disk.mountPoint;
           const barColor =
             disk.usagePercent >= 85
-              ? "var(--accent-red)"
+              ? "var(--red)"
               : disk.usagePercent >= 70
-                ? "var(--accent-amber)"
-                : "var(--accent-cyan)";
+                ? "var(--amber)"
+                : "var(--accent)";
 
           return (
             <button
@@ -79,19 +79,10 @@ export function DiskSelector({
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <HardDrive size={18} color="#22d3ee" />
+                  <HardDrive size={17} color="var(--text-secondary)" />
                   <strong style={{ fontSize: "14px" }}>{disk.mountPoint}</strong>
                 </div>
-                <span
-                  className="mono"
-                  style={{
-                    fontSize: "11px",
-                    padding: "2px 7px",
-                    borderRadius: "999px",
-                    background: "rgba(148, 163, 184, 0.14)",
-                    color: "var(--text-secondary)",
-                  }}
-                >
+                <span className="chip mono" style={{ padding: "2px 8px", fontSize: "11px" }}>
                   {disk.fileSystem || disk.kind}
                 </span>
               </div>
@@ -118,11 +109,8 @@ export function DiskSelector({
                   {formatBytes(disk.usedBytes)} / {formatBytes(disk.totalBytes)}
                 </span>
                 <strong style={{ color: barColor }}>
-                  %{disk.usagePercent.toFixed(1)} dolu
+                  %{disk.usagePercent.toFixed(0)}
                 </strong>
-              </div>
-              <div style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "4px" }}>
-                Boş alan: {formatBytes(disk.availableBytes)}
               </div>
             </button>
           );
@@ -131,7 +119,7 @@ export function DiskSelector({
 
       <div
         style={{
-          marginTop: "18px",
+          marginTop: "20px",
           display: "flex",
           gap: "10px",
           flexWrap: "wrap",
@@ -140,23 +128,26 @@ export function DiskSelector({
       >
         <input
           className="input mono"
-          style={{ flex: 1, minWidth: "260px" }}
+          style={{ flex: 1, minWidth: "240px" }}
           value={selectedPath}
           onChange={(e) => onSelectPath(e.target.value)}
-          placeholder="Hedef disk veya klasör yolu (örn. /home/kullanici veya C:\Users\...)"
+          placeholder="Disk veya klasör yolu..."
         />
         <button
           className="btn btn-primary"
           onClick={onStartScan}
           disabled={!selectedPath.trim()}
         >
-          <Play size={15} />
-          <span>Faz 1 Taramayı Başlat</span>
+          <Play size={14} />
+          <span>Taramayı Başlat</span>
         </button>
       </div>
 
       {validationError && (
-        <div className="alert-error" style={{ marginTop: "12px", display: "flex", gap: "8px", alignItems: "center" }}>
+        <div
+          className="alert-error"
+          style={{ marginTop: "12px", display: "flex", gap: "8px", alignItems: "center" }}
+        >
           <ShieldAlert size={16} />
           <span>{validationError}</span>
         </div>

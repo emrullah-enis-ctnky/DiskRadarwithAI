@@ -3,11 +3,12 @@ import {
   Check,
   Copy,
   Download,
+  File,
   FileCode2,
+  Folder,
   FolderOpen,
   Layers,
   Search,
-  Sparkles,
 } from "lucide-react";
 import type {
   DuplicateGroup,
@@ -41,7 +42,17 @@ interface DashboardViewProps {
 }
 
 type TabKey = "phase1" | "phase2" | "duplicates";
-type SortKey = "priority" | "size" | "age" | "importance";
+type SortKey = "size" | "priority" | "age" | "importance";
+
+function splitPathParts(fullPath: string): { name: string; parent: string } {
+  const normalized = fullPath.replace(/\\/g, "/").replace(/\/+$/, "");
+  const idx = normalized.lastIndexOf("/");
+  if (idx <= 0) return { name: fullPath, parent: "" };
+  return {
+    name: normalized.slice(idx + 1),
+    parent: normalized.slice(0, idx),
+  };
+}
 
 export function DashboardView({
   summary,
@@ -61,9 +72,11 @@ export function DashboardView({
   const [riskFilter, setRiskFilter] = useState<RiskLevel | "ALL">("ALL");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState<SortKey>("priority");
+  // Varsayılan sıralama: Boyuta göre büyükten küçüğe
+  const [sortBy, setSortBy] = useState<SortKey>("size");
   const [selectedItem, setSelectedItem] = useState<ScoredItem | null>(
-    phase1Items[0] ?? null,
+    () =>
+      [...phase1Items].sort((a, b) => b.sizeBytes - a.sizeBytes)[0] ?? null,
   );
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
 
@@ -96,14 +109,14 @@ export function DashboardView({
       })
       .sort((a, b) => {
         switch (sortBy) {
+          case "size":
+            return b.sizeBytes - a.sizeBytes || b.priorityScore - a.priorityScore;
           case "priority":
             return b.priorityScore - a.priorityScore || b.sizeBytes - a.sizeBytes;
-          case "size":
-            return b.sizeBytes - a.sizeBytes;
           case "age":
-            return b.ageDays - a.ageDays;
+            return b.ageDays - a.ageDays || b.sizeBytes - a.sizeBytes;
           case "importance":
-            return a.importanceScore - b.importanceScore;
+            return a.importanceScore - b.importanceScore || b.sizeBytes - a.sizeBytes;
         }
       });
   }, [activeItems, riskFilter, categoryFilter, search, sortBy]);
@@ -152,24 +165,30 @@ export function DashboardView({
         }}
       >
         <div>
-          <h1 style={{ fontSize: "20px", fontWeight: 700 }}>
-            Analiz Raporu — <span className="mono">{summary.targetPath}</span>
+          <h1 style={{ fontSize: "19px", fontWeight: 700, letterSpacing: "-0.02em" }}>
+            {summary.targetPath}
           </h1>
-          <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "3px" }}>
-            {summary.totalFiles.toLocaleString("tr-TR")} dosya ·{" "}
-            {summary.foldedDirCount.toLocaleString("tr-TR")} katlanmış klasör ·{" "}
-            {formatDuration(summary.durationMs)}
-          </p>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "6px" }}>
+            <span className="chip">
+              {summary.totalFiles.toLocaleString("tr-TR")} dosya
+            </span>
+            <span className="chip">{formatDuration(summary.durationMs)}</span>
+            {tokenStats.tokensSavedLocally > 0 && (
+              <span className="chip">
+                ~{tokenStats.tokensSavedLocally.toLocaleString("tr-TR")} token tasarrufu
+              </span>
+            )}
+          </div>
         </div>
 
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
           <button className="btn" onClick={() => onExport("markdown")}>
             <Download size={14} />
-            <span>Markdown (.md)</span>
+            <span>.md</span>
           </button>
           <button className="btn" onClick={() => onExport("html")}>
             <FileCode2 size={14} />
-            <span>Çevrimdışı HTML</span>
+            <span>.html</span>
           </button>
           <button className="btn btn-primary" onClick={onNewScan}>
             <span>Yeni Tarama</span>
@@ -179,90 +198,76 @@ export function DashboardView({
 
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">Toplam Taranan Boyut</div>
+          <div className="kpi-label">Toplam Boyut</div>
           <div className="kpi-value">{formatBytes(summary.totalBytes)}</div>
-          <div className="kpi-sub">
-            {summary.totalDirs.toLocaleString("tr-TR")} klasör
-          </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">GÜVENLİ Kurtarılabilir Alan</div>
-          <div className="kpi-value" style={{ color: "#4ade80" }}>
+          <div className="kpi-label">Güvenli Alan</div>
+          <div className="kpi-value" style={{ color: "var(--green)" }}>
             {formatBytes(safeReclaimBytes)}
           </div>
-          <div className="kpi-sub">En yüksek silme önceliği</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">İNCELE Potansiyel Alan</div>
-          <div className="kpi-value" style={{ color: "#fbbf24" }}>
+          <div className="kpi-label">İncelenecek</div>
+          <div className="kpi-value" style={{ color: "var(--amber)" }}>
             {formatBytes(reviewBytes)}
           </div>
-          <div className="kpi-sub">Kontrol ipuçlarıyla gözden geçirin</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">SHA-256 Kopya Kazancı</div>
-          <div className="kpi-value" style={{ color: "var(--accent-cyan)" }}>
+          <div className="kpi-label">Kopya Kazancı</div>
+          <div className="kpi-value">
             {phase2Loaded ? formatBytes(dupWastedBytes) : "—"}
-          </div>
-          <div className="kpi-sub">
-            {phase2Loaded
-              ? `${duplicates.length} birebir kopya grubu`
-              : "Faz 2 çalıştırıldığında hesaplanır"}
           </div>
         </div>
       </div>
 
-      <StorageCharts items={allItems} tokenStats={tokenStats} />
+      <StorageCharts items={allItems} />
 
       <section className="card">
         <div className="tabs-bar">
-          <div className="tabs-group">
+          <div className="segmented">
             <button
               className={`tab-btn ${activeTab === "phase1" ? "active" : ""}`}
               onClick={() => setActiveTab("phase1")}
             >
-              Faz 1: Büyükler ({phase1Items.length})
+              Büyükler ({phase1Items.length})
             </button>
             <button
               className={`tab-btn ${activeTab === "phase2" ? "active" : ""}`}
               onClick={() => setActiveTab("phase2")}
             >
-              Faz 2: Küçükler & Artıklar ({phase2Items.length})
+              Küçükler & Artıklar ({phase2Items.length})
             </button>
             <button
               className={`tab-btn ${activeTab === "duplicates" ? "active" : ""}`}
               onClick={() => setActiveTab("duplicates")}
             >
-              Kopyalar SHA-256 ({duplicates.length})
+              Kopyalar ({duplicates.length})
             </button>
           </div>
 
           {!phase2Loaded && (
             <button
-              className="btn btn-primary"
+              className="btn"
               onClick={onRunPhase2}
               disabled={phase2Running}
             >
-              <Sparkles size={14} />
               <span>
-                {phase2Running
-                  ? "Faz 2 & SHA-256 Çalışıyor..."
-                  : "Faz 2 + Kopya Analizini Başlat"}
+                {phase2Running ? "Derin tarama sürüyor..." : "Faz 2 & Kopyaları Tara"}
               </span>
             </button>
           )}
         </div>
 
         {activeTab === "duplicates" ? (
-          <div style={{ marginTop: "14px", display: "flex", flexDirection: "column", gap: "12px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {!phase2Loaded ? (
-              <p style={{ color: "var(--text-secondary)", fontSize: "13px" }}>
-                İki aşamalı SHA-256 kopya tespiti için yukarıdaki{" "}
-                <strong>Faz 2 + Kopya Analizini Başlat</strong> düğmesine tıklayın.
+              <p style={{ color: "var(--text-secondary)", fontSize: "13px", padding: "12px 0" }}>
+                Kopya dosyaları bulmak için sağ üstteki <strong>Faz 2 &amp; Kopyaları Tara</strong> düğmesine basın.
               </p>
             ) : duplicates.length === 0 ? (
-              <p style={{ color: "var(--text-secondary)", fontSize: "13px" }}>
-                Eşik üstü birebir kopya dosya bulunamadı.
+              <p style={{ color: "var(--text-secondary)", fontSize: "13px", padding: "12px 0" }}>
+                Eşik üstü birebir kopya bulunamadı.
               </p>
             ) : (
               duplicates.map((group) => (
@@ -284,14 +289,11 @@ export function DashboardView({
                     }}
                   >
                     <strong>
-                      {group.paths.length} Kopya · Tekil: {formatBytes(group.fileSize)}
+                      {group.paths.length} kopya · {formatBytes(group.fileSize)}
                     </strong>
-                    <span style={{ color: "#4ade80", fontWeight: 700 }}>
-                      Kazanç: {formatBytes(group.wastedBytes)}
+                    <span style={{ color: "var(--green)", fontWeight: 600 }}>
+                      +{formatBytes(group.wastedBytes)} kazanç
                     </span>
-                  </div>
-                  <div className="mono" style={{ fontSize: "11px", color: "var(--text-muted)", marginBottom: "8px" }}>
-                    SHA-256: {group.sha256.slice(0, 24)}…
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                     {group.paths.map((p) => (
@@ -302,7 +304,7 @@ export function DashboardView({
                           justifyContent: "space-between",
                           alignItems: "center",
                           gap: "8px",
-                          padding: "6px 8px",
+                          padding: "7px 10px",
                           background: "var(--bg-surface)",
                           borderRadius: "var(--radius-sm)",
                         }}
@@ -328,12 +330,12 @@ export function DashboardView({
         ) : (
           <>
             <div className="filters-bar">
-              <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
+              <div style={{ position: "relative", flex: 1, minWidth: "200px" }}>
                 <Search
                   size={14}
                   style={{
                     position: "absolute",
-                    left: "11px",
+                    left: "12px",
                     top: "50%",
                     transform: "translateY(-50%)",
                     color: "var(--text-muted)",
@@ -341,10 +343,10 @@ export function DashboardView({
                 />
                 <input
                   className="input"
-                  style={{ width: "100%", paddingLeft: "32px" }}
+                  style={{ width: "100%", paddingLeft: "34px" }}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Yol, kategori veya gerekçe ara..."
+                  placeholder="Ara..."
                 />
               </div>
 
@@ -354,9 +356,9 @@ export function DashboardView({
                 onChange={(e) => setRiskFilter(e.target.value as RiskLevel | "ALL")}
               >
                 <option value="ALL">Tüm Riskler</option>
-                <option value="GÜVENLİ">GÜVENLİ</option>
-                <option value="İNCELE">İNCELE</option>
-                <option value="DOKUNMA">DOKUNMA</option>
+                <option value="GÜVENLİ">Güvenli</option>
+                <option value="İNCELE">İncele</option>
+                <option value="DOKUNMA">Dokunma</option>
               </select>
 
               <select
@@ -377,10 +379,10 @@ export function DashboardView({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortKey)}
               >
-                <option value="priority">Sırala: Öncelik (0–100)</option>
-                <option value="size">Sırala: Boyut</option>
-                <option value="age">Sırala: Yaş</option>
-                <option value="importance">Sırala: En Düşük Önem</option>
+                <option value="size">Boyut (Büyükten Küçüğe)</option>
+                <option value="priority">Öncelik Puanı</option>
+                <option value="age">Yaş (En Eski)</option>
+                <option value="importance">En Düşük Önem</option>
               </select>
             </div>
 
@@ -389,99 +391,103 @@ export function DashboardView({
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Öncelik</th>
-                      <th>Risk</th>
-                      <th>Yol / Öğe</th>
                       <th>Boyut</th>
-                      <th>Yaş</th>
+                      <th>Öğe</th>
+                      <th>Risk</th>
                       <th>Kategori</th>
-                      <th>İşlem</th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredItems.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={5}
                           style={{
                             textAlign: "center",
-                            padding: "24px",
+                            padding: "28px",
                             color: "var(--text-muted)",
                           }}
                         >
-                          Filtreyle eşleşen öğe bulunamadı.
+                          Sonuç bulunamadı.
                         </td>
                       </tr>
                     ) : (
-                      filteredItems.map((item) => (
-                        <tr
-                          key={item.id}
-                          className={selectedItem?.id === item.id ? "selected" : ""}
-                          onClick={() => setSelectedItem(item)}
-                          style={{ cursor: "pointer" }}
-                        >
-                          <td>
-                            <span className="priority-badge">{item.priorityScore}</span>
-                          </td>
-                          <td>
-                            <span className={`risk-pill ${riskClass(item.riskLevel)}`}>
-                              {item.riskLevel}
-                            </span>
-                          </td>
-                          <td>
-                            <span className="mono truncate-path" title={item.path}>
-                              {item.itemType === "folded_dir" ? "📁 " : "📄 "}
-                              {item.path}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: "11px",
-                                color: "var(--text-muted)",
-                                display: "block",
-                                marginTop: "2px",
-                              }}
-                            >
-                              {item.reasonTr}
-                            </span>
-                          </td>
-                          <td className="mono">{formatBytes(item.sizeBytes)}</td>
-                          <td>{formatAge(item.ageDays)}</td>
-                          <td>{item.category}</td>
-                          <td>
-                            <div
-                              style={{ display: "flex", gap: "6px" }}
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <button
-                                className="btn btn-sm"
-                                title="Yolu Kopyala"
-                                onClick={() => handleCopy(item.path)}
-                              >
-                                {copiedPath === item.path ? (
-                                  <Check size={12} color="#4ade80" />
+                      filteredItems.map((item) => {
+                        const { name, parent } = splitPathParts(item.path);
+                        return (
+                          <tr
+                            key={item.id}
+                            className={selectedItem?.id === item.id ? "selected" : ""}
+                            onClick={() => setSelectedItem(item)}
+                            style={{ cursor: "pointer" }}
+                          >
+                            <td className="mono" style={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                              {formatBytes(item.sizeBytes)}
+                            </td>
+                            <td>
+                              <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
+                                {item.itemType === "folded_dir" ? (
+                                  <Folder size={15} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
                                 ) : (
-                                  <Copy size={12} />
+                                  <File size={15} color="var(--text-muted)" style={{ flexShrink: 0 }} />
                                 )}
-                              </button>
-                              <button
-                                className="btn btn-sm"
-                                title="Klasörde Göster"
-                                onClick={() => onRevealPath(item.path)}
+                                <div style={{ minWidth: 0 }}>
+                                  <span className="item-name" title={item.path}>
+                                    {name}
+                                  </span>
+                                  {parent && (
+                                    <span className="item-parent mono" title={parent}>
+                                      {parent}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <span className={`risk-pill ${riskClass(item.riskLevel)}`}>
+                                {item.riskLevel}
+                              </span>
+                            </td>
+                            <td style={{ color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
+                              {item.category}
+                            </td>
+                            <td>
+                              <div
+                                style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}
+                                onClick={(e) => e.stopPropagation()}
                               >
-                                <FolderOpen size={12} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
+                                <button
+                                  className="btn btn-sm"
+                                  title="Yolu Kopyala"
+                                  onClick={() => handleCopy(item.path)}
+                                >
+                                  {copiedPath === item.path ? (
+                                    <Check size={13} color="var(--green)" />
+                                  ) : (
+                                    <Copy size={13} />
+                                  )}
+                                </button>
+                                <button
+                                  className="btn btn-sm"
+                                  title="Klasörde Göster"
+                                  onClick={() => onRevealPath(item.path)}
+                                >
+                                  <FolderOpen size={13} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
               </div>
 
-              <aside className="card" style={{ background: "var(--bg-elevated)" }}>
+              <aside className="detail-panel">
                 {selectedItem ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                     <div
                       style={{
                         display: "flex",
@@ -493,20 +499,25 @@ export function DashboardView({
                         {selectedItem.riskLevel}
                       </span>
                       <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-                        Öncelik: <strong>{selectedItem.priorityScore}/100</strong>
+                        Öncelik <strong>{selectedItem.priorityScore}/100</strong>
                       </span>
                     </div>
 
                     <div>
-                      <div className="field-label">Tam Yol</div>
+                      <div style={{ fontSize: "18px", fontWeight: 700 }}>
+                        {formatBytes(selectedItem.sizeBytes)}
+                      </div>
                       <div
                         className="mono"
                         style={{
+                          fontSize: "11px",
+                          color: "var(--text-secondary)",
                           wordBreak: "break-all",
-                          marginTop: "4px",
-                          padding: "8px",
+                          marginTop: "6px",
+                          padding: "8px 10px",
                           background: "var(--bg-surface)",
                           borderRadius: "var(--radius-sm)",
+                          border: "1px solid var(--border-subtle)",
                         }}
                       >
                         {selectedItem.path}
@@ -519,69 +530,44 @@ export function DashboardView({
                         gridTemplateColumns: "1fr 1fr",
                         gap: "8px",
                         fontSize: "12px",
+                        color: "var(--text-secondary)",
                       }}
                     >
-                      <div>Boyut: <strong>{formatBytes(selectedItem.sizeBytes)}</strong></div>
-                      <div>Yaş: <strong>{formatAge(selectedItem.ageDays)}</strong></div>
-                      <div>Önem: <strong>{selectedItem.importanceScore}/10</strong></div>
-                      <div>Dosya: <strong>{selectedItem.fileCount.toLocaleString("tr-TR")}</strong></div>
-                      <div>Kategori: <strong>{selectedItem.category}</strong></div>
-                      <div>Kaynak: <strong>{formatSourceLabel(selectedItem.source)}</strong></div>
+                      <div>Yaş: <strong style={{ color: "var(--text-primary)" }}>{formatAge(selectedItem.ageDays)}</strong></div>
+                      <div>Önem: <strong style={{ color: "var(--text-primary)" }}>{selectedItem.importanceScore}/10</strong></div>
+                      <div>Dosya: <strong style={{ color: "var(--text-primary)" }}>{selectedItem.fileCount.toLocaleString("tr-TR")}</strong></div>
+                      <div>Kaynak: <strong style={{ color: "var(--text-primary)" }}>{formatSourceLabel(selectedItem.source)}</strong></div>
                     </div>
 
-                    {selectedItem.topExtensions.length > 0 && (
-                      <div>
-                        <div className="field-label">Baskın Uzantılar</div>
-                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
-                          {selectedItem.topExtensions.map((ext) => (
-                            <span
-                              key={ext}
-                              className="mono"
-                              style={{
-                                padding: "2px 7px",
-                                background: "var(--bg-surface)",
-                                borderRadius: "999px",
-                                fontSize: "11px",
-                              }}
-                            >
-                              {ext}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div>
-                      <div className="field-label">Analiz Gerekçesi</div>
-                      <p style={{ fontSize: "13px", marginTop: "4px", lineHeight: 1.5 }}>
-                        {selectedItem.reasonTr}
-                      </p>
+                    <div style={{ fontSize: "13px", lineHeight: 1.55 }}>
+                      {selectedItem.reasonTr}
                     </div>
 
                     <div
                       style={{
                         padding: "10px 12px",
                         borderRadius: "var(--radius-md)",
-                        background: "rgba(34, 211, 238, 0.08)",
-                        border: "1px solid rgba(34, 211, 238, 0.25)",
+                        background: "var(--bg-surface)",
+                        border: "1px solid var(--border-subtle)",
+                        fontSize: "12px",
+                        color: "var(--text-secondary)",
+                        lineHeight: 1.5,
                       }}
                     >
-                      <div className="field-label" style={{ color: "var(--accent-cyan)" }}>
+                      <strong style={{ color: "var(--text-primary)", display: "block", marginBottom: "2px" }}>
                         Kontrol İpucu
-                      </div>
-                      <p style={{ fontSize: "12px", marginTop: "4px", lineHeight: 1.5 }}>
-                        {selectedItem.checkTipTr}
-                      </p>
+                      </strong>
+                      {selectedItem.checkTipTr}
                     </div>
 
-                    <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
+                    <div style={{ display: "flex", gap: "8px" }}>
                       <button
                         className="btn"
                         style={{ flex: 1 }}
                         onClick={() => handleCopy(selectedItem.path)}
                       >
                         <Copy size={13} />
-                        <span>Yolu Kopyala</span>
+                        <span>Kopyala</span>
                       </button>
                       <button
                         className="btn btn-primary"
@@ -589,16 +575,14 @@ export function DashboardView({
                         onClick={() => onRevealPath(selectedItem.path)}
                       >
                         <FolderOpen size={13} />
-                        <span>Klasörde Göster</span>
+                        <span>Klasörde Aç</span>
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div style={{ textAlign: "center", padding: "24px", color: "var(--text-muted)" }}>
-                    <Layers size={24} style={{ marginBottom: "8px" }} />
-                    <p style={{ fontSize: "13px" }}>
-                      Detayları görmek için tablodan bir öğe seçin.
-                    </p>
+                  <div style={{ textAlign: "center", padding: "28px 12px", color: "var(--text-muted)" }}>
+                    <Layers size={22} style={{ marginBottom: "8px" }} />
+                    <p style={{ fontSize: "13px" }}>Detay için bir satır seçin.</p>
                   </div>
                 )}
               </aside>

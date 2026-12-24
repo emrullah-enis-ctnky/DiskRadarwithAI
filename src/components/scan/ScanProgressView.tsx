@@ -10,9 +10,9 @@ interface ScanProgressViewProps {
 }
 
 const STAGES: { key: ScanStage; label: string }[] = [
-  { key: "scanning", label: "1. Paralel Tarama" },
-  { key: "folding", label: "2. Klasör Katlama" },
-  { key: "analyzing", label: "3. AI / Token Analizi" },
+  { key: "scanning", label: "1. Tarama" },
+  { key: "folding", label: "2. Katlama" },
+  { key: "analyzing", label: "3. Analiz" },
   { key: "completed", label: "4. Hazır" },
 ];
 
@@ -32,9 +32,9 @@ export function ScanProgressView({
     <section className="card" style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <Loader2 size={20} color="#22d3ee" className="spin" />
+          <Loader2 size={20} color="var(--accent)" className="spin" />
           <div>
-            <h2 style={{ fontSize: "17px" }}>Analiz Sürüyor</h2>
+            <h2 style={{ fontSize: "17px", fontWeight: 700 }}>Taranıyor</h2>
             <p className="mono" style={{ color: "var(--text-secondary)", fontSize: "12px" }}>
               {targetPath}
             </p>
@@ -42,7 +42,7 @@ export function ScanProgressView({
         </div>
         <button className="btn btn-danger" onClick={onCancel}>
           <OctagonX size={15} />
-          <span>Anında İptal Et</span>
+          <span>İptal</span>
         </button>
       </div>
 
@@ -54,20 +54,20 @@ export function ScanProgressView({
             <div
               key={stage.key}
               style={{
-                padding: "10px 12px",
+                padding: "10px 14px",
                 borderRadius: "var(--radius-md)",
-                border: `1px solid ${active ? "var(--accent-cyan)" : done ? "rgba(34,197,94,0.4)" : "var(--border-subtle)"}`,
+                border: `1px solid ${active ? "var(--accent)" : done ? "var(--green-border)" : "var(--border-subtle)"}`,
                 background: active
-                  ? "rgba(34,211,238,0.12)"
+                  ? "var(--accent-soft)"
                   : done
-                    ? "rgba(34,197,94,0.08)"
+                    ? "var(--green-soft)"
                     : "var(--bg-elevated)",
                 fontSize: "12px",
                 fontWeight: 600,
                 color: active
-                  ? "var(--accent-cyan)"
+                  ? "var(--accent)"
                   : done
-                    ? "#4ade80"
+                    ? "var(--green)"
                     : "var(--text-secondary)",
               }}
             >
@@ -84,21 +84,21 @@ export function ScanProgressView({
 
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">Taranan Dosya</div>
+          <div className="kpi-label">Dosya</div>
           <div className="kpi-value">
             {(progress?.scannedFiles ?? 0).toLocaleString("tr-TR")}
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Taranan Boyut</div>
+          <div className="kpi-label">Boyut</div>
           <div className="kpi-value">{formatBytes(progress?.totalBytes ?? 0)}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Geçen Süre</div>
+          <div className="kpi-label">Süre</div>
           <div className="kpi-value">{formatDuration(progress?.elapsedMs ?? 0)}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Atlanan Erişim Hatası</div>
+          <div className="kpi-label">Atlanan</div>
           <div className="kpi-value">{progress?.skippedErrors ?? 0}</div>
         </div>
       </div>
@@ -107,9 +107,9 @@ export function ScanProgressView({
         <div
           className="mono"
           style={{
-            padding: "8px 12px",
+            padding: "9px 13px",
             background: "var(--bg-elevated)",
-            borderRadius: "var(--radius-sm)",
+            borderRadius: "var(--radius-md)",
             color: "var(--text-muted)",
             overflow: "hidden",
             textOverflow: "ellipsis",

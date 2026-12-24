@@ -1,13 +1,11 @@
-import type { ScoredItem, TokenStats } from "../../types";
+import type { ScoredItem } from "../../types";
 import { formatBytes } from "../../utils/format";
 
 interface StorageChartsProps {
   items: ScoredItem[];
-  tokenStats: TokenStats;
 }
 
-export function StorageCharts({ items, tokenStats }: StorageChartsProps) {
-  // Kategori dağılımı (top 6)
+export function StorageCharts({ items }: StorageChartsProps) {
   const catMap = new Map<string, number>();
   let safeBytes = 0;
   let reviewBytes = 0;
@@ -22,135 +20,137 @@ export function StorageCharts({ items, tokenStats }: StorageChartsProps) {
 
   const categories = Array.from(catMap.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 6);
+    .slice(0, 5);
   const maxCatBytes = categories[0]?.[1] ?? 1;
   const totalRiskBytes = Math.max(1, safeBytes + reviewBytes + keepBytes);
 
-  const spentTokens =
-    tokenStats.estimatedInputTokens + tokenStats.estimatedOutputTokens;
-  const totalPotentialTokens = Math.max(
-    1,
-    spentTokens + tokenStats.tokensSavedLocally,
-  );
-  const savingsPct = Math.round(
-    (tokenStats.tokensSavedLocally / totalPotentialTokens) * 100,
-  );
-
   return (
-    <div className="charts-grid">
-      <div className="card">
-        <h3 style={{ fontSize: "14px", marginBottom: "12px" }}>
-          Kategori Dağılımı (En Büyük 6)
-        </h3>
+    <section className="card charts-card">
+      <div>
+        <div
+          style={{
+            fontSize: "13px",
+            fontWeight: 600,
+            color: "var(--text-secondary)",
+            marginBottom: "12px",
+          }}
+        >
+          Risk Dağılımı
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            height: "12px",
+            borderRadius: "999px",
+            overflow: "hidden",
+            background: "var(--bg-base)",
+            marginBottom: "14px",
+            gap: "2px",
+          }}
+        >
+          {safeBytes > 0 && (
+            <div
+              style={{
+                width: `${(safeBytes / totalRiskBytes) * 100}%`,
+                background: "var(--green)",
+                borderRadius: "999px",
+              }}
+            />
+          )}
+          {reviewBytes > 0 && (
+            <div
+              style={{
+                width: `${(reviewBytes / totalRiskBytes) * 100}%`,
+                background: "var(--amber)",
+                borderRadius: "999px",
+              }}
+            />
+          )}
+          {keepBytes > 0 && (
+            <div
+              style={{
+                width: `${(keepBytes / totalRiskBytes) * 100}%`,
+                background: "var(--red)",
+                borderRadius: "999px",
+              }}
+            />
+          )}
+        </div>
+
+        <div style={{ display: "flex", gap: "18px", flexWrap: "wrap", fontSize: "12px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span style={{ width: 8, height: 8, borderRadius: 99, background: "var(--green)" }} />
+            <span style={{ color: "var(--text-secondary)" }}>Güvenli</span>
+            <strong>{formatBytes(safeBytes)}</strong>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span style={{ width: 8, height: 8, borderRadius: 99, background: "var(--amber)" }} />
+            <span style={{ color: "var(--text-secondary)" }}>İncele</span>
+            <strong>{formatBytes(reviewBytes)}</strong>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span style={{ width: 8, height: 8, borderRadius: 99, background: "var(--red)" }} />
+            <span style={{ color: "var(--text-secondary)" }}>Dokunma</span>
+            <strong>{formatBytes(keepBytes)}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div
+          style={{
+            fontSize: "13px",
+            fontWeight: 600,
+            color: "var(--text-secondary)",
+            marginBottom: "10px",
+          }}
+        >
+          En Büyük Kategoriler
+        </div>
+
         {categories.length === 0 ? (
-          <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>Veri yok.</p>
+          <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>Veri yok</p>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "9px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             {categories.map(([cat, bytes]) => {
               const pct = Math.max(4, (bytes / maxCatBytes) * 100);
               return (
-                <div key={cat}>
-                  <div
+                <div
+                  key={cat}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "115px 1fr 72px",
+                    alignItems: "center",
+                    gap: "10px",
+                    fontSize: "12px",
+                  }}
+                >
+                  <span
                     style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      fontSize: "12px",
-                      marginBottom: "3px",
+                      color: "var(--text-secondary)",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
                     }}
                   >
-                    <span>{cat}</span>
-                    <span className="mono" style={{ color: "var(--text-secondary)" }}>
-                      {formatBytes(bytes)}
-                    </span>
-                  </div>
+                    {cat}
+                  </span>
                   <div className="progress-track" style={{ margin: 0, height: "6px" }}>
                     <div
                       className="progress-fill"
-                      style={{ width: `${pct}%`, background: "var(--accent-cyan)" }}
+                      style={{ width: `${pct}%`, background: "var(--accent)" }}
                     />
                   </div>
+                  <span className="mono" style={{ textAlign: "right", color: "var(--text-primary)" }}>
+                    {formatBytes(bytes)}
+                  </span>
                 </div>
               );
             })}
           </div>
         )}
       </div>
-
-      <div className="card">
-        <h3 style={{ fontSize: "14px", marginBottom: "12px" }}>
-          Risk Seviyesi Alan Kırılımı
-        </h3>
-        <div
-          style={{
-            display: "flex",
-            height: "14px",
-            borderRadius: "999px",
-            overflow: "hidden",
-            background: "#0b1220",
-            marginBottom: "14px",
-          }}
-        >
-          <div
-            style={{
-              width: `${(safeBytes / totalRiskBytes) * 100}%`,
-              background: "var(--accent-green)",
-            }}
-          />
-          <div
-            style={{
-              width: `${(reviewBytes / totalRiskBytes) * 100}%`,
-              background: "var(--accent-amber)",
-            }}
-          />
-          <div
-            style={{
-              width: `${(keepBytes / totalRiskBytes) * 100}%`,
-              background: "var(--accent-red)",
-            }}
-          />
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "13px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: "#4ade80" }}>● GÜVENLİ</span>
-            <span className="mono">{formatBytes(safeBytes)}</span>
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: "#fbbf24" }}>● İNCELE</span>
-            <span className="mono">{formatBytes(reviewBytes)}</span>
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: "#f87171" }}>● DOKUNMA</span>
-            <span className="mono">{formatBytes(keepBytes)}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="card">
-        <h3 style={{ fontSize: "14px", marginBottom: "12px" }}>
-          Token Optimizasyonu & Kota Tasarrufu
-        </h3>
-        <div style={{ fontSize: "26px", fontWeight: 700, color: "var(--accent-purple)" }}>
-          %{savingsPct} Tasarruf
-        </div>
-        <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "4px" }}>
-          Yerel ön eleme & önbellek ile ~{tokenStats.tokensSavedLocally.toLocaleString("tr-TR")} token korundu.
-        </p>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "8px",
-            marginTop: "12px",
-            fontSize: "12px",
-            color: "var(--text-secondary)",
-          }}
-        >
-          <div>0-Token Yerel: <strong>{tokenStats.itemsPreclassified}</strong></div>
-          <div>Önbellek: <strong>{tokenStats.itemsCached}</strong></div>
-          <div>AI Analiz: <strong>{tokenStats.itemsSentToAi}</strong></div>
-          <div>Harcanan: <strong>~{spentTokens.toLocaleString("tr-TR")}</strong></div>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

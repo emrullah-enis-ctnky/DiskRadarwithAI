@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Radar, Settings, ShieldCheck } from "lucide-react";
+import { Moon, Radar, Settings, ShieldCheck, Sun } from "lucide-react";
 
 import { DashboardView } from "./components/dashboard/DashboardView";
 import { DiskSelector } from "./components/disk/DiskSelector";
@@ -34,6 +34,8 @@ import type {
   UpdateSettingsRequest,
 } from "./types";
 
+type ThemeMode = "dark" | "light";
+
 const EMPTY_STATS: TokenStats = {
   estimatedInputTokens: 0,
   estimatedOutputTokens: 0,
@@ -44,7 +46,18 @@ const EMPTY_STATS: TokenStats = {
   itemsFallback: 0,
 };
 
+function getInitialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem("diskradar-theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return "dark";
+}
+
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [disks, setDisks] = useState<DiskInfo[]>([]);
   const [loadingDisks, setLoadingDisks] = useState(false);
   const [selectedPath, setSelectedPath] = useState("");
@@ -65,6 +78,15 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettingsDto | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("diskradar-theme", theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
 
   const refreshDisks = async () => {
     setLoadingDisks(true);
@@ -110,7 +132,7 @@ export default function App() {
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 2600);
   };
 
   const handlePickFolder = async () => {
@@ -158,7 +180,7 @@ export default function App() {
       setDuplicates(res.duplicates);
       setTokenStats(res.tokenStats);
       setPhase2Loaded(true);
-      showToast("Faz 2 ve SHA-256 kopya analizi tamamlandı.");
+      showToast("Faz 2 ve kopya analizi tamamlandı.");
     } catch (err) {
       showToast(`Faz 2 hatası: ${String(err)}`);
     } finally {
@@ -186,15 +208,25 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <Radar size={22} color="#22d3ee" />
-          <span>DiskRadar AI</span>
+          <span className="brand-icon">
+            <Radar size={18} />
+          </span>
+          <span>DiskRadar</span>
         </div>
 
         <div className="topbar-actions">
           <div className="badge-readonly">
             <ShieldCheck size={14} />
-            <span>Salt Okunur Mod (v1)</span>
+            <span>Salt Okunur</span>
           </div>
+          <button
+            className="btn btn-icon"
+            onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            title={theme === "dark" ? "Aydınlık Tema" : "Karanlık Tema"}
+            aria-label="Tema Değiştir"
+          >
+            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
           <button className="btn" onClick={() => setSettingsOpen(true)}>
             <Settings size={14} />
             <span>Ayarlar</span>

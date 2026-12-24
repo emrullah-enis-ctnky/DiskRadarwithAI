@@ -79,17 +79,17 @@ export function SettingsModal({
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <KeyRound size={18} color="#22d3ee" />
-            <h2 style={{ fontSize: "17px" }}>Ayarlar & Şifreli .env</h2>
+            <KeyRound size={17} color="var(--accent)" />
+            <h2 style={{ fontSize: "17px", fontWeight: 700 }}>Ayarlar</h2>
           </div>
-          <button className="btn btn-sm" onClick={onClose}>
-            <X size={14} />
+          <button className="btn btn-icon" onClick={onClose} aria-label="Kapat">
+            <X size={15} />
           </button>
         </div>
 
         <div className="field-group">
           <label className="field-label">
-            Gemini API Anahtarı (AES-256-GCM şifreli .env içinde saklanır)
+            Gemini API Anahtarı (AES-256-GCM şifreli .env)
           </label>
           <input
             type="password"
@@ -98,14 +98,14 @@ export function SettingsModal({
             onChange={(e) => setApiKeyInput(e.target.value)}
             placeholder={
               settings.hasApiKey
-                ? `Kayıtlı: ${settings.apiKeyPreview} (değiştirmek için yeni anahtar girin)`
-                : "API anahtarınızı girin (boş bırakırsanız yerel yedek çalışır)"
+                ? `Kayıtlı: ${settings.apiKeyPreview}`
+                : "API anahtarı (isteğe bağlı)"
             }
           />
           <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
             <button className="btn btn-sm" onClick={handleTest} disabled={!settings.hasApiKey}>
               <Wifi size={12} />
-              <span>Bağlantıyı Test Et</span>
+              <span>Test Et</span>
             </button>
             {settings.hasApiKey && (
               <button
@@ -121,7 +121,7 @@ export function SettingsModal({
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
           <div className="field-group">
-            <label className="field-label">Gemini Modeli</label>
+            <label className="field-label">Model</label>
             <input
               list="gemini-models"
               className="input mono"
@@ -142,7 +142,7 @@ export function SettingsModal({
               value={thinkingLevel}
               onChange={(e) => setThinkingLevel(e.target.value)}
             >
-              <option value="low">low (en az token)</option>
+              <option value="low">low</option>
               <option value="medium">medium (varsayılan)</option>
               <option value="high">high</option>
               <option value="off">off</option>
@@ -155,9 +155,10 @@ export function SettingsModal({
             display: "flex",
             alignItems: "center",
             gap: "10px",
-            padding: "10px 12px",
+            padding: "11px 13px",
             borderRadius: "var(--radius-md)",
             background: "var(--bg-elevated)",
+            border: "1px solid var(--border-subtle)",
             fontSize: "13px",
             cursor: "pointer",
           }}
@@ -168,14 +169,13 @@ export function SettingsModal({
             onChange={(e) => setTokenSaver(e.target.checked)}
           />
           <span>
-            <strong>Sıfır-Token Yerel Ön Eleme:</strong> Kesin bilinen önbellek/build
-            klasörlerini AI token&apos;ı harcamadan yerel değerlendir.
+            Bilinen önbellekleri <strong>0 token</strong> ile yerel puanla
           </span>
         </label>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "12px" }}>
           <div className="field-group">
-            <label className="field-label">Faz 1 Min. Dosya (MB)</label>
+            <label className="field-label">Min. Dosya (MB)</label>
             <input
               type="number"
               className="input"
@@ -185,7 +185,7 @@ export function SettingsModal({
             />
           </div>
           <div className="field-group">
-            <label className="field-label">Faz 1 Min. Katlanmış Klasör (MB)</label>
+            <label className="field-label">Min. Klasör (MB)</label>
             <input
               type="number"
               className="input"
@@ -195,7 +195,7 @@ export function SettingsModal({
             />
           </div>
           <div className="field-group">
-            <label className="field-label">Faz 2 Min. Yaş (Gün)</label>
+            <label className="field-label">Faz 2 Yaş Eşiği (Gün)</label>
             <input
               type="number"
               className="input"
@@ -205,7 +205,7 @@ export function SettingsModal({
             />
           </div>
           <div className="field-group">
-            <label className="field-label">Paket Boyutu (10–35) / Kopya Min (MB)</label>
+            <label className="field-label">Paket (10–35) / Kopya Min (MB)</label>
             <div style={{ display: "flex", gap: "8px" }}>
               <input
                 type="number"
@@ -232,27 +232,17 @@ export function SettingsModal({
           style={{
             padding: "10px 12px",
             borderRadius: "var(--radius-md)",
-            background: "#0b1220",
+            background: "var(--bg-elevated)",
             border: "1px solid var(--border-subtle)",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            fontSize: "12px",
+            color: "var(--text-secondary)",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              fontSize: "12px",
-              color: "#4ade80",
-              marginBottom: "6px",
-            }}
-          >
-            <ShieldCheck size={14} />
-            <span>Örnek Maskelenmiş & Sıkıştırılmış AI Payload Önizlemesi</span>
-          </div>
-          <pre className="mono" style={{ fontSize: "11px", color: "var(--text-secondary)", overflowX: "auto" }}>
-{`1|F|~/Downloads/ubuntu-24.04.iso|5840|210|1|iso
-2|D|~/Projects/app/build_cache|1920|145|3842|o:72%,a:18%`}
-          </pre>
+          <ShieldCheck size={15} color="var(--green)" style={{ flexShrink: 0 }} />
+          <span>Dosya içeriği gönderilmez; yollar otomatik maskelenir.</span>
         </div>
 
         {errorMsg && <div className="alert-error">{errorMsg}</div>}
@@ -267,7 +257,7 @@ export function SettingsModal({
             onClick={() => void handleSave(false)}
             disabled={saving}
           >
-            {saving ? "Kaydediliyor..." : "Şifrele ve Kaydet"}
+            {saving ? "Kaydediliyor..." : "Kaydet"}
           </button>
         </div>
       </div>
