@@ -44,3 +44,26 @@ pub struct PathValidationResult {
     pub normalized_path: String,
     pub block_reason: Option<String>,
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ScanStage {
+    Scanning,
+    Folding,
+    Analyzing,
+    Duplicates,
+    Completed,
+    Cancelled,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanProgress {
+    pub stage: ScanStage,
+    pub scanned_files: u64,
+    pub scanned_dirs: u64,
+    pub total_bytes: u64,
+    pub skipped_errors: u64,
+    pub current_path: String,
+    pub elapsed_ms: u64,
+}
