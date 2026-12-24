@@ -23,7 +23,7 @@ interface DashboardViewProps {
   duplicates: DuplicateGroup[];
   onCopyPath: (path: string) => void;
   onRevealPath: (path: string) => void;
-  onDeletePath: (path: string, elevated: boolean) => Promise<DeleteResultDto>;
+  onDeletePath: (path: string) => Promise<DeleteResultDto>;
   onExport: (format: ExportFormat) => void;
   onNewScan: () => void;
 }
@@ -75,7 +75,6 @@ export function DashboardView({
   const [deletedPaths, setDeletedPaths] = useState<Set<string>>(() => new Set());
   const [deleteTarget, setDeleteTarget] = useState<ScoredItem | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [needsElevation, setNeedsElevation] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -112,12 +111,12 @@ export function DashboardView({
     });
   };
 
-  const handleConfirmDelete = async (elevated: boolean) => {
+  const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
     setDeleteError(null);
     try {
-      await onDeletePath(deleteTarget.path, elevated);
+      await onDeletePath(deleteTarget.path);
       const removedPath = deleteTarget.path;
       setDeletedPaths((prev) => {
         const next = new Set(prev);
@@ -127,16 +126,9 @@ export function DashboardView({
       if (selectedItem?.path === removedPath) {
         setSelectedItem(null);
       }
-      setNeedsElevation(false);
       setDeleteTarget(null);
     } catch (err) {
-      const msg = String(err);
-      if (msg.startsWith("PERMISSION_DENIED:")) {
-        setNeedsElevation(true);
-        setDeleteError(msg.replace("PERMISSION_DENIED:", ""));
-      } else {
-        setDeleteError(msg);
-      }
+      setDeleteError(String(err));
     } finally {
       setDeleting(false);
     }
@@ -613,7 +605,6 @@ export function DashboardView({
                       style={{ width: "100%" }}
                       onClick={() => {
                         setDeleteError(null);
-                        setNeedsElevation(false);
                         setDeleteTarget(selectedItem);
                       }}
                     >
@@ -636,13 +627,9 @@ export function DashboardView({
         <ConfirmDeleteModal
           item={deleteTarget}
           deleting={deleting}
-          needsElevation={needsElevation}
           errorMsg={deleteError}
-          onConfirm={(elevated) => void handleConfirmDelete(elevated)}
-          onClose={() => {
-            setNeedsElevation(false);
-            setDeleteTarget(null);
-          }}
+          onConfirm={() => void handleConfirmDelete()}
+          onClose={() => setDeleteTarget(null)}
         />
       )}
     </div>

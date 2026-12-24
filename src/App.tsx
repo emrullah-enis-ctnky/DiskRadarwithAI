@@ -274,8 +274,8 @@ export default function App() {
     void executeScan();
   };
 
-  const handleDeletePath = async (path: string, elevated: boolean) => {
-    const res = await deleteItem(path, elevated);
+  const handleDeletePath = async (path: string) => {
+    const res = await deleteItem(path);
     const normDeleted = path.replace(/\\/g, "/");
     const isRemoved = (p: string) => {
       const n = p.replace(/\\/g, "/");

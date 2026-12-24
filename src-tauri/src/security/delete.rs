@@ -74,14 +74,22 @@ pub fn perform_direct_delete(raw_path: &str) -> Result<(), DeleteError> {
     res.map_err(|e| map_io_error("Silinemedi", e))
 }
 
+/// Önce normal yetkiyle silmeyi dener; `PermissionDenied` alırsa kullanıcıyı tekrar
+/// tıklatmadan otomatik olarak işletim sistemi yetki penceresini (Linux: pkexec,
+/// Windows: UAC runas) açarak siler.
+pub fn perform_delete_auto_elevate(raw_path: &str) -> Result<(), DeleteError> {
+    match perform_direct_delete(raw_path) {
+        Ok(()) => Ok(()),
+        Err(DeleteError::PermissionDenied) => perform_elevated_delete(raw_path),
+        Err(other) => Err(other),
+    }
+}
+
 /// Tek seferlik işletim sistemi yetki penceresi (Linux: pkexec, Windows: UAC runas)
-/// açarak kendi çalıştırılabilir dosyamızı `--elevated-delete <yol>` ile çalıştırır.
+/// açarak Hard-Block'tan geçmiş yolu siler.
 pub fn perform_elevated_delete(raw_path: &str) -> Result<(), DeleteError> {
     let canonical = validate_and_canonicalize(raw_path)?;
-    let exe = std::env::current_exe()
-        .map_err(|e| DeleteError::Other(format!("Uygulama yolu bulunamadı: {e}")))?;
-
-    run_os_elevated(&exe, &canonical)
+    run_os_elevated(&canonical)
 }
 
 /// Uygulama `--elevated-delete <yol>` argümanıyla başlatıldıysa GUI açmadan
@@ -108,34 +116,47 @@ pub fn maybe_run_elevated_cli() -> Option<i32> {
 }
 
 #[cfg(target_os = "linux")]
-fn run_os_elevated(exe: &Path, target: &Path) -> Result<(), DeleteError> {
-    let status = Command::new("pkexec")
-        .arg(exe)
-        .arg("--elevated-delete")
+fn run_os_elevated(target: &Path) -> Result<(), DeleteError> {
+    // AppImage içindeki FUSE mount (/tmp/.mount_*) root tarafından çalıştırılamadığı için
+    // Hard-Block doğrulaması geçmiş canonical yolu doğrudan `/bin/rm -rf -- <target>` ile
+    // (kabuk kullanmadan, argv üzerinden güvenli biçimde) pkexec ile siliyoruz.
+    let output = Command::new("pkexec")
+        .arg("/bin/rm")
+        .arg("-rf")
+        .arg("--")
         .arg(target)
-        .status()
+        .output()
         .map_err(|e| {
             DeleteError::Other(format!(
                 "Yönetici yetki penceresi (pkexec) başlatılamadı: {e}"
             ))
         })?;
 
-    if status.success() {
+    if output.status.success() && !target.exists() {
         return Ok(());
     }
-    if matches!(status.code(), Some(126) | Some(127)) {
+    if matches!(output.status.code(), Some(126) | Some(127)) {
         return Err(DeleteError::Other(
-            "Yönetici yetkisi kullanıcı tarafından iptal edildi.".to_string(),
+            "Yönetici yetkisi iptal edildi.".to_string(),
         ));
     }
-    Err(DeleteError::Other(
-        "Yönetici yetkisiyle silme başarısız oldu (disk salt-okunur veya dosya kullanımda olabilir)."
-            .to_string(),
-    ))
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    if stderr.is_empty() {
+        Err(DeleteError::Other(
+            "Yönetici yetkisiyle silme başarısız oldu (disk salt-okunur veya dosya kullanımda olabilir)."
+                .to_string(),
+        ))
+    } else {
+        Err(DeleteError::Other(format!(
+            "Yönetici yetkisiyle silinemedi: {stderr}"
+        )))
+    }
 }
 
 #[cfg(target_os = "windows")]
-fn run_os_elevated(exe: &Path, target: &Path) -> Result<(), DeleteError> {
+fn run_os_elevated(target: &Path) -> Result<(), DeleteError> {
+    let exe = std::env::current_exe()
+        .map_err(|e| DeleteError::Other(format!("Uygulama yolu bulunamadı: {e}")))?;
     let exe_escaped = exe.to_string_lossy().replace('\'', "''");
     let target_escaped = target.to_string_lossy().replace('\'', "''");
 
@@ -159,7 +180,7 @@ fn run_os_elevated(exe: &Path, target: &Path) -> Result<(), DeleteError> {
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-fn run_os_elevated(_exe: &Path, _target: &Path) -> Result<(), DeleteError> {
+fn run_os_elevated(_target: &Path) -> Result<(), DeleteError> {
     Err(DeleteError::Other(
         "Bu işletim sisteminde otomatik yetki yükseltme desteklenmiyor.".to_string(),
     ))

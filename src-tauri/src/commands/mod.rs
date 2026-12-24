@@ -26,7 +26,7 @@ use crate::scanner::disks::list_real_disks;
 use crate::scanner::tree::ScanTree;
 use crate::scanner::walker::scan_directory;
 use crate::scoring::hybrid::merge_scored_item;
-use crate::security::delete::{perform_direct_delete, perform_elevated_delete};
+use crate::security::delete::perform_delete_auto_elevate;
 use crate::security::hard_block::is_hard_blocked;
 
 pub struct ScanSession {
@@ -665,21 +665,15 @@ pub fn list_tree_children(
 }
 
 /// Hard-Block güvenlik kalkanı arkasında doğrudan silme komutu.
-/// `elevated = true` iken Linux'ta `pkexec`, Windows'ta UAC (`runas`) ile tek seferlik
-/// yetki penceresi açarak siler.
+/// Önce normal yetkiyle dener; yetki gerekiyorsa otomatik olarak işletim sistemi
+/// yetki penceresini (Linux: pkexec, Windows: UAC) açar.
 #[tauri::command]
-pub async fn delete_item(path: String, elevated: bool) -> Result<DeleteResultDto, String> {
+pub async fn delete_item(path: String) -> Result<DeleteResultDto, String> {
     let target = path.clone();
-    tokio::task::spawn_blocking(move || {
-        if elevated {
-            perform_elevated_delete(&target)
-        } else {
-            perform_direct_delete(&target)
-        }
-    })
-    .await
-    .map_err(|e| format!("Silme görevi hatası: {e}"))?
-    .map_err(|err| err.to_ipc_string())?;
+    tokio::task::spawn_blocking(move || perform_delete_auto_elevate(&target))
+        .await
+        .map_err(|e| format!("Silme görevi hatası: {e}"))?
+        .map_err(|err| err.to_ipc_string())?;
 
     Ok(DeleteResultDto {
         path,
