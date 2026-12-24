@@ -132,6 +132,7 @@ pub fn build_compact_batch_prompt(batch: &[CandidateItem]) -> String {
          - check_tip_tr: Gerekmiyorsa boş string '' bırak; sadece silmeden önce dikkat edilmesi gereken önemli bir nokta varsa tek kısa cümle yaz.\n\
          - category: Kısa Türkçe kategori (Arşiv, Oyun / Mod, Yedek, Kurulum Dosyası, Medya, Önbellek, Uygulama Verisi, Belge, Log / Geçici, Sürücü).\n\
          - risk_level: GÜVENLİ (kesin gereksiz/yeniden üretilebilir), İNCELE (kullanıcı kontrol etmeli), DOKUNMA (kişisel/kritik).\n\
+         - importance_score: 1 (önemsiz) ile 10 (çok kritik) arası tek bir tam sayı.\n\
          Ön ekler: ~=/home/USER, %L=AppData\\Local, %R=AppData\\Roaming\n\
          Biçim: id|tür(F/D)|yol|MB|yaş_gün|dosya|uzantı\n",
     );

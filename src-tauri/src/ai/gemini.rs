@@ -48,11 +48,30 @@ struct StructuredBatchOutput {
 #[derive(Debug, Deserialize)]
 struct RawAiItem {
     id: u32,
-    risk_level: RiskLevel,
-    importance_score: u8,
+    risk_level: String,
+    #[serde(default = "default_importance")]
+    importance_score: i64,
+    #[serde(default)]
     category: String,
+    #[serde(default)]
     reason_tr: String,
+    #[serde(default)]
     check_tip_tr: String,
+}
+
+fn default_importance() -> i64 {
+    5
+}
+
+fn parse_risk_level(raw: &str) -> RiskLevel {
+    let norm = raw.trim().to_uppercase();
+    if norm.contains("GÜVEN") || norm.contains("GUVEN") || norm.contains("SAFE") {
+        RiskLevel::Guvenli
+    } else if norm.contains("DOKUN") || norm.contains("KEEP") {
+        RiskLevel::Dokunma
+    } else {
+        RiskLevel::Incele
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -424,13 +443,18 @@ fn reconcile_batch(
     for item in batch {
         if let Some(ai) = by_id.remove(&item.id) {
             stats.items_sent_to_ai += 1;
+            let category = if ai.category.trim().is_empty() {
+                "Diğer".to_string()
+            } else {
+                ai.category.trim().to_string()
+            };
             results.push(AiAssessment {
                 id: item.id,
-                risk_level: ai.risk_level,
-                importance_score: ai.importance_score.clamp(1, 10),
-                category: ai.category,
-                reason_tr: ai.reason_tr,
-                check_tip_tr: ai.check_tip_tr,
+                risk_level: parse_risk_level(&ai.risk_level),
+                importance_score: ai.importance_score.clamp(1, 10) as u8,
+                category,
+                reason_tr: ai.reason_tr.trim().to_string(),
+                check_tip_tr: ai.check_tip_tr.trim().to_string(),
                 source: AnalysisSource::GeminiAi,
             });
         } else {
