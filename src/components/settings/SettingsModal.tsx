@@ -6,6 +6,7 @@ import type {
   UpdateSettingsRequest,
   VerifyApiKeyResponse,
 } from "../../types";
+import { CustomSelect } from "../common/CustomSelect";
 
 interface SettingsModalProps {
   settings: AppSettingsDto;
@@ -281,42 +282,52 @@ export function SettingsModal({
         {/* Model ve Thinking — yalnızca API anahtarı doğrulandığında animasyonla açılır */}
         <div className={`collapsible ${verified ? "open" : ""}`}>
           <div className="collapsible-inner">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-              <div className="field-group">
-                <label className="field-label">Model</label>
-                <select
-                  className="select"
-                  value={model}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setModel(next);
-                    void persist({ model: next });
-                  }}
-                >
-                  {models.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.displayName}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="field-group">
+              <label className="field-label">Model</label>
+              <CustomSelect
+                fullWidth
+                searchable
+                value={model}
+                options={models.map((m) => ({
+                  value: m.id,
+                  label: m.displayName,
+                  hint: m.id,
+                }))}
+                onChange={(next) => {
+                  setModel(next);
+                  void persist({ model: next });
+                }}
+              />
+            </div>
 
-              <div className="field-group">
-                <label className="field-label">Düşünme Seviyesi</label>
-                <select
-                  className="select"
-                  value={thinkingLevel}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setThinkingLevel(next);
-                    void persist({ thinkingLevel: next });
-                  }}
-                >
-                  <option value="low">Düşük</option>
-                  <option value="medium">Orta (Önerilen)</option>
-                  <option value="high">Yüksek</option>
-                  <option value="off">Kapalı</option>
-                </select>
+            <div className="field-group">
+              <label className="field-label">Düşünme Seviyesi</label>
+              <div
+                className="segmented"
+                style={{
+                  width: "100%",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                }}
+              >
+                {[
+                  { value: "low", label: "Düşük" },
+                  { value: "medium", label: "Orta" },
+                  { value: "high", label: "Yüksek" },
+                  { value: "off", label: "Kapalı" },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`tab-btn ${thinkingLevel === opt.value ? "active" : ""}`}
+                    onClick={() => {
+                      setThinkingLevel(opt.value);
+                      void persist({ thinkingLevel: opt.value });
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

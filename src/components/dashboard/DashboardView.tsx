@@ -8,6 +8,7 @@ import type {
   ScoredItem,
 } from "../../types";
 import { formatAge, formatBytes } from "../../utils/format";
+import { CustomSelect } from "../common/CustomSelect";
 import { ItemIcon } from "../common/ItemIcon";
 
 interface DashboardViewProps {
@@ -371,26 +372,28 @@ export function DashboardView({
                 />
               </div>
 
-              <select
-                className="select"
+              <CustomSelect
+                minWidth={135}
                 value={riskFilter}
-                onChange={(e) => setRiskFilter(e.target.value as RiskLevel | "ALL")}
-              >
-                <option value="ALL">Tümü</option>
-                <option value="GÜVENLİ">Güvenli</option>
-                <option value="İNCELE">İncele</option>
-                <option value="DOKUNMA">Dokunma</option>
-              </select>
+                options={[
+                  { value: "ALL", label: "Tümü" },
+                  { value: "GÜVENLİ", label: "Güvenli" },
+                  { value: "İNCELE", label: "İncele" },
+                  { value: "DOKUNMA", label: "Dokunma" },
+                ]}
+                onChange={(val) => setRiskFilter(val as RiskLevel | "ALL")}
+              />
 
-              <select
-                className="select"
+              <CustomSelect
+                minWidth={170}
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortKey)}
-              >
-                <option value="recommended">Önerilen Sıra</option>
-                <option value="size">Büyükten Küçüğe</option>
-                <option value="age">En Eski</option>
-              </select>
+                options={[
+                  { value: "recommended", label: "Önerilen Sıra" },
+                  { value: "size", label: "Büyükten Küçüğe" },
+                  { value: "age", label: "En Eski" },
+                ]}
+                onChange={(val) => setSortBy(val as SortKey)}
+              />
             </div>
 
             <div className="split-layout">
