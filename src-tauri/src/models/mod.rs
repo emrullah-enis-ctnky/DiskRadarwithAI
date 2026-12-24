@@ -207,7 +207,6 @@ pub struct TreeEntryDto {
 #[serde(rename_all = "camelCase")]
 pub struct DeleteResultDto {
     pub path: String,
-    pub permanent: bool,
     pub message: String,
 }
 

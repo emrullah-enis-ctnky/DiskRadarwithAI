@@ -663,11 +663,9 @@ pub fn list_tree_children(
     Ok(entries)
 }
 
-/// Hard-Block güvenlik kalkanı arkasında güvenli silme komutu.
-/// Varsayılan olarak işletim sistemi Çöp Kutusuna taşır; yalnızca kullanıcı açıkça
-/// isterse kalıcı silme yapar.
+/// Hard-Block güvenlik kalkanı arkasında doğrudan silme komutu.
 #[tauri::command]
-pub fn delete_item(path: String, permanent: bool) -> Result<DeleteResultDto, String> {
+pub fn delete_item(path: String) -> Result<DeleteResultDto, String> {
     let trimmed = path.trim();
     let target = Path::new(trimmed);
 
@@ -692,29 +690,16 @@ pub fn delete_item(path: String, permanent: bool) -> Result<DeleteResultDto, Str
         return Err("Disk kök dizini güvenlik nedeniyle silinemez.".to_string());
     }
 
-    if permanent {
-        if canonical.is_dir() {
-            std::fs::remove_dir_all(&canonical).map_err(|e| format!("Klasör silinemedi: {e}"))?;
-        } else {
-            std::fs::remove_file(&canonical).map_err(|e| format!("Dosya silinemedi: {e}"))?;
-        }
-        Ok(DeleteResultDto {
-            path: trimmed.to_string(),
-            permanent: true,
-            message: "Öğe kalıcı olarak silindi.".to_string(),
-        })
+    if canonical.is_dir() {
+        std::fs::remove_dir_all(&canonical).map_err(|e| format!("Klasör silinemedi: {e}"))?;
     } else {
-        trash::delete(&canonical).map_err(|e| {
-            format!(
-                "Çöp kutusuna taşınamadı ({e}). Bu disk çöp kutusunu desteklemiyorsa kalıcı silme seçeneğini kullanabilirsiniz."
-            )
-        })?;
-        Ok(DeleteResultDto {
-            path: trimmed.to_string(),
-            permanent: false,
-            message: "Öğe çöp kutusuna taşındı.".to_string(),
-        })
+        std::fs::remove_file(&canonical).map_err(|e| format!("Dosya silinemedi: {e}"))?;
     }
+
+    Ok(DeleteResultDto {
+        path: trimmed.to_string(),
+        message: "Öğe kalıcı olarak silindi.".to_string(),
+    })
 }
 
 #[tauri::command]

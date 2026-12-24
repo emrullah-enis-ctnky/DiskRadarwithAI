@@ -4,6 +4,7 @@ import { Clock, Moon, Radar, Settings, Sun } from "lucide-react";
 import { DashboardView } from "./components/dashboard/DashboardView";
 import { DiskSelector } from "./components/disk/DiskSelector";
 import { ConfirmAiAnalysisModal } from "./components/modals/ConfirmAiAnalysisModal";
+import { DisclaimerModal } from "./components/modals/DisclaimerModal";
 import { HistoryModal } from "./components/modals/HistoryModal";
 import { NoApiKeyModal } from "./components/modals/NoApiKeyModal";
 import { ScanProgressView } from "./components/scan/ScanProgressView";
@@ -43,6 +44,15 @@ type ThemeMode = "dark" | "light";
 
 const HISTORY_STORAGE_KEY = "diskradar-history";
 const SKIP_NO_API_WARNING_KEY = "diskradar-skip-no-api-warning";
+const DISCLAIMER_ACCEPTED_KEY = "diskradar-disclaimer-accepted-v1";
+
+function isDisclaimerAccepted(): boolean {
+  try {
+    return localStorage.getItem(DISCLAIMER_ACCEPTED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 function getInitialTheme(): ThemeMode {
   try {
@@ -98,6 +108,7 @@ export default function App() {
   const [duplicates, setDuplicates] = useState<DuplicateGroup[]>([]);
 
   const [settings, setSettings] = useState<AppSettingsDto | null>(null);
+  const [disclaimerAccepted, setDisclaimerAccepted] = useState<boolean>(isDisclaimerAccepted);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [noApiWarningOpen, setNoApiWarningOpen] = useState(false);
@@ -263,8 +274,8 @@ export default function App() {
     void executeScan();
   };
 
-  const handleDeletePath = async (path: string, permanent: boolean) => {
-    const res = await deleteItem(path, permanent);
+  const handleDeletePath = async (path: string) => {
+    const res = await deleteItem(path);
     const normDeleted = path.replace(/\\/g, "/");
     const isRemoved = (p: string) => {
       const n = p.replace(/\\/g, "/");
@@ -419,6 +430,19 @@ export default function App() {
           />
         )}
       </main>
+
+      {!disclaimerAccepted && (
+        <DisclaimerModal
+          onAccept={() => {
+            try {
+              localStorage.setItem(DISCLAIMER_ACCEPTED_KEY, "true");
+            } catch {
+              // ignore
+            }
+            setDisclaimerAccepted(true);
+          }}
+        />
+      )}
 
       {pendingPrepared && (
         <ConfirmAiAnalysisModal

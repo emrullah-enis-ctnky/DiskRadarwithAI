@@ -23,7 +23,7 @@ interface DashboardViewProps {
   duplicates: DuplicateGroup[];
   onCopyPath: (path: string) => void;
   onRevealPath: (path: string) => void;
-  onDeletePath: (path: string, permanent: boolean) => Promise<DeleteResultDto>;
+  onDeletePath: (path: string) => Promise<DeleteResultDto>;
   onExport: (format: ExportFormat) => void;
   onNewScan: () => void;
 }
@@ -111,12 +111,12 @@ export function DashboardView({
     });
   };
 
-  const handleConfirmDelete = async (permanent: boolean) => {
+  const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
     setDeleteError(null);
     try {
-      await onDeletePath(deleteTarget.path, permanent);
+      await onDeletePath(deleteTarget.path);
       const removedPath = deleteTarget.path;
       setDeletedPaths((prev) => {
         const next = new Set(prev);
@@ -628,7 +628,7 @@ export function DashboardView({
           item={deleteTarget}
           deleting={deleting}
           errorMsg={deleteError}
-          onConfirm={(perm) => void handleConfirmDelete(perm)}
+          onConfirm={() => void handleConfirmDelete()}
           onClose={() => setDeleteTarget(null)}
         />
       )}

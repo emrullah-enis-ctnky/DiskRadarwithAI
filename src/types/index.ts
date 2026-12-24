@@ -195,7 +195,6 @@ export interface TreeEntryDto {
 
 export interface DeleteResultDto {
   path: string;
-  permanent: boolean;
   message: string;
 }
 

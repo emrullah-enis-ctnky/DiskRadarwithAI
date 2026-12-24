@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Trash2, X } from "lucide-react";
 import type { ScoredItem } from "../../types";
 import { formatBytes } from "../../utils/format";
@@ -8,7 +7,7 @@ interface ConfirmDeleteModalProps {
   item: ScoredItem;
   deleting: boolean;
   errorMsg: string | null;
-  onConfirm: (permanent: boolean) => void;
+  onConfirm: () => void;
   onClose: () => void;
 }
 
@@ -25,8 +24,6 @@ export function ConfirmDeleteModal({
   onConfirm,
   onClose,
 }: ConfirmDeleteModalProps) {
-  const [permanent, setPermanent] = useState(false);
-
   return (
     <div
       className="modal-backdrop"
@@ -47,7 +44,7 @@ export function ConfirmDeleteModal({
           }}
         >
           <h2 style={{ fontSize: "16px", fontWeight: 700 }}>
-            Gerçekten silmek istiyor musunuz?
+            Kalıcı olarak silmek istiyor musunuz?
           </h2>
           <button
             className="btn btn-icon"
@@ -92,25 +89,10 @@ export function ConfirmDeleteModal({
           </div>
         </div>
 
-        <label
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "9px",
-            fontSize: "13px",
-            color: "var(--text-secondary)",
-            cursor: "pointer",
-            userSelect: "none",
-          }}
-        >
-          <input
-            type="checkbox"
-            checked={permanent}
-            disabled={deleting}
-            onChange={(e) => setPermanent(e.target.checked)}
-          />
-          <span>Çöp kutusuna atmadan kalıcı olarak sil</span>
-        </label>
+        <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.55 }}>
+          Bu işlem doğrudan kalıcı silme yapar ve <strong>geri alınamaz</strong>.
+          Silinen verilerin sorumluluğu tamamen kullanıcıya aittir.
+        </p>
 
         {errorMsg && <div className="alert-error">{errorMsg}</div>}
 
@@ -120,17 +102,11 @@ export function ConfirmDeleteModal({
           </button>
           <button
             className="btn btn-danger"
-            onClick={() => onConfirm(permanent)}
+            onClick={onConfirm}
             disabled={deleting}
           >
             <Trash2 size={14} />
-            <span>
-              {deleting
-                ? "Siliniyor..."
-                : permanent
-                  ? "Kalıcı Olarak Sil"
-                  : "Çöp Kutusuna Taşı"}
-            </span>
+            <span>{deleting ? "Siliniyor..." : "Kalıcı Olarak Sil"}</span>
           </button>
         </div>
       </div>
