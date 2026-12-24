@@ -64,11 +64,42 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'DiskRadar AI v__VERSION__ — AI Destekli Çapraz Platform Disk Analiz ve Temizlik Aracı'
+          releaseName: 'DiskRadar AI v__VERSION__ — AI-Powered Cross-Platform Disk Analyzer'
           releaseBody: |
-            ## DiskRadar AI v__VERSION__
+            **Languages / Diller / Sprachen:** [English](#english) · [Türkçe](#türkçe) · [Deutsch](#deutsch)
 
-            Windows ve Linux için geliştirilen, Rust + Tauri v2 tabanlı hızlı disk analizi ve Gemini AI destekli akıllı sınıflandırma aracı.
+            ---
+
+            <a id="english"></a>
+            ## 🇬🇧 English — DiskRadar AI v__VERSION__
+
+            A fast, cross-platform (Windows & Linux) disk analysis and smart cleanup tool built with Rust + Tauri v2 and powered by the Gemini API.
+
+            ### Key Features
+            - **Multi-Core Fast Scanning:** Scans hundreds of thousands of files in seconds using `jwalk` + `rayon`, with instant cancellation.
+            - **Smart Folder Folding & Duplicate Detection:** Automatically groups cache/build directories (`node_modules`, `.cache`, `Temp`, etc.) and finds exact duplicate files via 3-stage SHA-256 hashing.
+            - **Single-Request Gemini AI Analysis:** Filters known caches locally at 0 tokens and analyzes remaining items in a single structured JSON request (free-tier friendly, with automatic `gemini-3.5-flash-lite` fallback).
+            - **Privacy First:** File contents are never read or uploaded; usernames (`/home/USER`, `C:\Users\USER`) are automatically masked. Your API key is stored in an AES-256-GCM + Argon2id encrypted `.env` file.
+            - **Hard-Block Shield & Safe Deletion:** Critical Linux and Windows system paths (including mounted NTFS drives) are protected. Permanent deletion automatically prompts for OS admin elevation (Linux Polkit / Windows UAC) when required.
+            - **Modern UI & Export:** Dark/Light themes, priority/category tree view, **All Files** explorer, scan history, and one-click Markdown (`.md`) / offline HTML (`.html`) report export.
+
+            ### Downloads
+            | Platform | File | Description |
+            | :--- | :--- | :--- |
+            | **Windows (64-bit)** | `*-setup.exe` | Standard NSIS installer *(recommended)* |
+            | **Windows (64-bit)** | `*.msi` | Windows Installer package |
+            | **Linux (64-bit)** | `*.AppImage` | Portable package (`chmod +x` and run) |
+            | **Linux (Debian/Ubuntu)** | `*.deb` | `sudo apt install ./DiskRadar*.deb` |
+            | **Linux (Fedora/RHEL)** | `*.rpm` | `sudo dnf install ./DiskRadar*.rpm` |
+
+            > **Windows SmartScreen Note:** Since the app is not yet code-signed, Windows may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway** to proceed.
+
+            ---
+
+            <a id="türkçe"></a>
+            ## 🇹🇷 Türkçe — DiskRadar AI v__VERSION__
+
+            Windows ve Linux için geliştirilen, Rust + Tauri v2 tabanlı hızlı disk analizi ve Gemini AI destekli akıllı temizlik aracı.
 
             ### Öne Çıkan Özellikler
             - **Çok Çekirdekli Hızlı Tarama:** `jwalk` + `rayon` ile yüz binlerce dosyayı saniyeler içinde tarar; anında iptal edilebilir.
@@ -88,6 +119,32 @@ jobs:
             | **Linux (Fedora/RHEL)** | `*.rpm` | `sudo dnf install ./DiskRadar*.rpm` |
 
             > **Windows SmartScreen Notu:** Uygulama henüz kod imzalama sertifikasına sahip olmadığı için ilk açılışta *"Windows bilgisayarınızı korudu"* uyarısı görünebilir. **Ek bilgi → Yine de çalıştır** seçeneğiyle devam edebilirsiniz.
+
+            ---
+
+            <a id="deutsch"></a>
+            ## 🇩🇪 Deutsch — DiskRadar AI v__VERSION__
+
+            Ein schnelles, plattformübergreifendes (Windows & Linux) Festplattenanalyse- und Bereinigungstool auf Basis von Rust + Tauri v2 mit Gemini-AI-Unterstützung.
+
+            ### Hauptfunktionen
+            - **Schneller Multi-Core-Scan:** Durchsucht Hunderttausende Dateien in Sekunden mit `jwalk` + `rayon` und lässt sich jederzeit sofort abbrechen.
+            - **Intelligentes Ordner-Folding & Duplikaterkennung:** Fasst Cache-/Build-Ordner (`node_modules`, `.cache`, `Temp` usw.) automatisch zusammen und erkennt exakte Duplikate per 3-stufigem SHA-256-Hashing.
+            - **Single-Request-Gemini-AI-Analyse:** Bewertet bekannte Caches lokal mit 0 Tokens und analysiert übrige Einträge in einer einzigen strukturierten JSON-Anfrage (Free-Tier-freundlich mit automatischem `gemini-3.5-flash-lite`-Fallback).
+            - **Datenschutz zuerst:** Dateiinhalte werden niemals gelesen oder übertragen; Benutzernamen (`/home/USER`, `C:\Users\USER`) werden automatisch maskiert. Der API-Schlüssel wird AES-256-GCM + Argon2id-verschlüsselt in `.env` gespeichert.
+            - **Hard-Block-Schutz & Sicheres Löschen:** Kritische Linux- und Windows-Systempfade (inkl. gemounteter NTFS-Laufwerke) sind geschützt. Bei Bedarf öffnet das dauerhafte Löschen automatisch den System-Admin-Dialog (Linux Polkit / Windows UAC).
+            - **Moderne Oberfläche & Export:** Dunkles/Helles Design, Prioritäts-/Kategorie-Baumansicht, **Alle Dateien**-Explorer, Scan-Verlauf sowie 1-Klick-Export als Markdown (`.md`) oder Offline-HTML (`.html`).
+
+            ### Downloads
+            | Plattform | Datei | Beschreibung |
+            | :--- | :--- | :--- |
+            | **Windows (64-Bit)** | `*-setup.exe` | Standard-NSIS-Installer *(empfohlen)* |
+            | **Windows (64-Bit)** | `*.msi` | Windows-Installer-Paket |
+            | **Linux (64-Bit)** | `*.AppImage` | Portables Paket (`chmod +x` und starten) |
+            | **Linux (Debian/Ubuntu)** | `*.deb` | `sudo apt install ./DiskRadar*.deb` |
+            | **Linux (Fedora/RHEL)** | `*.rpm` | `sudo dnf install ./DiskRadar*.rpm` |
+
+            > **Windows-SmartScreen-Hinweis:** Da die Anwendung noch nicht code-signiert ist, kann Windows beim ersten Start *„Der Computer wurde durch Windows geschützt“* anzeigen. Über **Weitere Informationen → Trotzdem ausführen** lässt sich die App normal starten.
           releaseDraft: true
           prerelease: false
 
