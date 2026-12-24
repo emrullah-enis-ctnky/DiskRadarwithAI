@@ -25,8 +25,8 @@ impl Default for RuntimeSettings {
     fn default() -> Self {
         Self {
             env_path: resolve_env_path(),
-            model: "gemini-helium".to_string(),
-            thinking_level: "medium".to_string(),
+            model: "gemini-3.5-flash-lite".to_string(),
+            thinking_level: "low".to_string(),
             token_saver_local_preclassify: true,
             phase1_min_file_mb: 100,
             phase1_min_dir_mb: 200,
@@ -128,7 +128,7 @@ impl RuntimeSettings {
         }
 
         self.model = if req.model.trim().is_empty() {
-            "gemini-helium".to_string()
+            "gemini-3.5-flash-lite".to_string()
         } else {
             req.model.trim().to_string()
         };

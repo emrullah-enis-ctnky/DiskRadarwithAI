@@ -148,23 +148,27 @@ impl GeminiClient {
             })
             .collect();
 
-        // Free-tier dostu hızlı Flash-Lite / Flash modellerini listenin en üstüne al
+        // En güncel ve yüksek ücretsiz kotalı Flash-Lite / Flash modellerini en üste sırala
         models.sort_by(|a, b| {
             let rank = |id: &str| -> u8 {
                 let l = id.to_ascii_lowercase();
-                if l.contains("flash-lite") && !l.contains("preview") && !l.contains("exp") {
+                if l == "gemini-3.5-flash-lite" {
                     0
-                } else if l.contains("flash") && !l.contains("preview") && !l.contains("exp") {
+                } else if l.contains("3.5") && l.contains("flash") {
                     1
-                } else if l.contains("flash") {
+                } else if l.contains("flash-lite") && !l.contains("2.0") && !l.contains("2.5") {
                     2
-                } else if l.contains("pro") && !l.contains("preview") {
+                } else if l.contains("flash") && !l.contains("2.0") && !l.contains("2.5") {
                     3
-                } else {
+                } else if l.contains("flash-lite") {
                     4
+                } else if l.contains("flash") {
+                    5
+                } else {
+                    6
                 }
             };
-            rank(&a.id).cmp(&rank(&b.id)).then_with(|| a.id.cmp(&b.id))
+            rank(&a.id).cmp(&rank(&b.id)).then_with(|| b.id.cmp(&a.id))
         });
         if models.is_empty() {
             return Err(AppError::Ai(
@@ -309,13 +313,13 @@ impl GeminiClient {
                         || resp.status().is_server_error() =>
                 {
                     let status = resp.status();
-                    // Free tier kota 429'unda önce daha yüksek kotalı flash-lite modeline otomatik düşmeyi dene
+                    // Free tier kota 429'unda önce 15 RPM / 500 RPD kotalı gemini-3.5-flash-lite modeline düş
                     if status == StatusCode::TOO_MANY_REQUESTS
                         && !tried_lite_fallback
-                        && !active_model.contains("flash-lite")
+                        && active_model != "gemini-3.5-flash-lite"
                     {
                         tried_lite_fallback = true;
-                        active_model = "gemini-2.5-flash-lite".to_string();
+                        active_model = "gemini-3.5-flash-lite".to_string();
                         include_thinking = false;
                         sleep_cancellable(Duration::from_secs(2), cancel_flag).await?;
                         continue;

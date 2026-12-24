@@ -79,8 +79,8 @@ export async function getSettings(): Promise<AppSettingsDto> {
     return {
       hasApiKey: false,
       apiKeyPreview: null,
-      model: "gemini-helium",
-      thinkingLevel: "medium",
+      model: "gemini-3.5-flash-lite",
+      thinkingLevel: "low",
       tokenSaverLocalPreclassify: true,
       phase1MinFileMb: 100,
       phase1MinDirMb: 200,
@@ -121,9 +121,8 @@ export async function verifyAndListModels(
     return {
       message: "Bağlantı doğrulandı (önizleme)",
       models: [
+        { id: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash Lite" },
         { id: "gemini-helium", displayName: "Gemini Helium" },
-        { id: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash" },
-        { id: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro" },
       ],
     };
   }
