@@ -1,0 +1,153 @@
+/* ==========================================================================
+   DiskRadar — Merkezi Renk Paleti ve Tema Altyapısı (Single Source of Truth)
+   Tüm butonlar, kartlar, simgeler, modallar ve durum rozetleri yalnızca
+   buradaki CSS değişkenlerini kullanır. Yeni bir palet uygulamak için
+   sadece bu dosyadaki temel renkleri değiştirmeniz yeterlidir.
+   ========================================================================== */
+
+:root {
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+}
+
+/* --------------------------------- DARK ---------------------------------- */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Yüzeyler */
+  --bg-base: #111215;
+  --bg-surface: #181a1f;
+  --bg-elevated: #20232a;
+  --bg-hover: #272b34;
+  --backdrop: rgba(0, 0, 0, 0.58);
+
+  /* Kenarlıklar */
+  --border-subtle: #2a2e38;
+  --border-strong: #383e4c;
+
+  /* Metinler */
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+
+  /* Ana Vurgu (Primary Butonlar, Aktif Seçimler, Odak Halkası) */
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-contrast: #ffffff;
+
+  /* Standart Butonlar */
+  --btn-bg: var(--bg-elevated);
+  --btn-hover-bg: var(--bg-hover);
+  --btn-text: var(--text-primary);
+  --btn-border: var(--border-subtle);
+  --btn-hover-border: var(--border-strong);
+
+  /* Durum Renkleri */
+  --green: #34d399;
+  --amber: #fbbf24;
+  --red: #f87171;
+
+  /* Tür Simge Paleti */
+  --icon-folder: var(--text-secondary);
+  --icon-archive: var(--amber);
+  --icon-installer: var(--accent);
+  --icon-media: #fb7185;
+  --icon-audio: #c084fc;
+  --icon-image: #2dd4bf;
+  --icon-doc: #38bdf8;
+  --icon-code: #60a5fa;
+  --icon-cache: var(--green);
+  --icon-db: #38bdf8;
+  --icon-default: var(--text-secondary);
+
+  /* Gölgeler & Select Oku */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.36);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* --------------------------------- LIGHT --------------------------------- */
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Yüzeyler */
+  --bg-base: #f5f6f8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eff1f5;
+  --bg-hover: #e5e8ef;
+  --backdrop: rgba(15, 23, 42, 0.38);
+
+  /* Kenarlıklar */
+  --border-subtle: #e2e5ec;
+  --border-strong: #cbd2df;
+
+  /* Metinler */
+  --text-primary: #111827;
+  --text-secondary: #525866;
+  --text-muted: #868e9c;
+
+  /* Ana Vurgu */
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-contrast: #ffffff;
+
+  /* Standart Butonlar */
+  --btn-bg: var(--bg-surface);
+  --btn-hover-bg: var(--bg-elevated);
+  --btn-text: var(--text-primary);
+  --btn-border: var(--border-subtle);
+  --btn-hover-border: var(--border-strong);
+
+  /* Durum Renkleri */
+  --green: #059669;
+  --amber: #d97706;
+  --red: #dc2626;
+
+  /* Tür Simge Paleti */
+  --icon-folder: var(--text-secondary);
+  --icon-archive: var(--amber);
+  --icon-installer: var(--accent);
+  --icon-media: #e11d48;
+  --icon-audio: #9333ea;
+  --icon-image: #0d9488;
+  --icon-doc: #0284c7;
+  --icon-code: #2563eb;
+  --icon-cache: var(--green);
+  --icon-db: #0284c7;
+  --icon-default: var(--text-secondary);
+
+  /* Gölgeler & Select Oku */
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.1);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23525866' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* --------------------- Otomatik Türetilen Tonlar ------------------------- */
+:root,
+[data-theme="dark"],
+[data-theme="light"] {
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --green-soft: color-mix(in srgb, var(--green) 14%, transparent);
+  --green-border: color-mix(in srgb, var(--green) 30%, transparent);
+  --amber-soft: color-mix(in srgb, var(--amber) 14%, transparent);
+  --amber-border: color-mix(in srgb, var(--amber) 30%, transparent);
+  --red-soft: color-mix(in srgb, var(--red) 14%, transparent);
+  --red-border: color-mix(in srgb, var(--red) 30%, transparent);
+  --red-hover-soft: color-mix(in srgb, var(--red) 22%, transparent);
+
+  --icon-folder-bg: color-mix(in srgb, var(--icon-folder) 14%, transparent);
+  --icon-archive-bg: color-mix(in srgb, var(--icon-archive) 14%, transparent);
+  --icon-installer-bg: color-mix(in srgb, var(--icon-installer) 14%, transparent);
+  --icon-media-bg: color-mix(in srgb, var(--icon-media) 14%, transparent);
+  --icon-audio-bg: color-mix(in srgb, var(--icon-audio) 14%, transparent);
+  --icon-image-bg: color-mix(in srgb, var(--icon-image) 14%, transparent);
+  --icon-doc-bg: color-mix(in srgb, var(--icon-doc) 14%, transparent);
+  --icon-code-bg: color-mix(in srgb, var(--icon-code) 14%, transparent);
+  --icon-cache-bg: color-mix(in srgb, var(--icon-cache) 14%, transparent);
+  --icon-db-bg: color-mix(in srgb, var(--icon-db) 14%, transparent);
+  --icon-default-bg: color-mix(in srgb, var(--icon-default) 14%, transparent);
+}

@@ -44,142 +44,140 @@ function resolveIcon(item: ItemIconProps["item"]): IconStyle {
   const cat = item.category.toLowerCase();
   const ext = getExtension(item);
 
-  // Katlanmış klasörler
   if (item.itemType === "folded_dir") {
     if (cat.includes("derleme") || cat.includes("build")) {
       return {
-        bg: "rgba(59, 130, 246, 0.14)",
-        color: "#60a5fa",
+        bg: "var(--icon-code-bg)",
+        color: "var(--icon-code)",
         render: (px) => <FolderCode size={px} />,
       };
     }
-    if (cat.includes("önbellek") || cat.includes("cache") || cat.includes("geçici") || cat.includes("log")) {
+    if (
+      cat.includes("önbellek") ||
+      cat.includes("cache") ||
+      cat.includes("geçici") ||
+      cat.includes("log")
+    ) {
       return {
-        bg: "rgba(52, 211, 153, 0.14)",
-        color: "var(--green)",
+        bg: "var(--icon-cache-bg)",
+        color: "var(--icon-cache)",
         render: (px) => <FolderCog size={px} />,
       };
     }
     if (cat.includes("arşiv")) {
       return {
-        bg: "rgba(245, 158, 11, 0.14)",
-        color: "var(--amber)",
+        bg: "var(--icon-archive-bg)",
+        color: "var(--icon-archive)",
         render: (px) => <FolderArchive size={px} />,
       };
     }
     return {
-      bg: "rgba(148, 163, 184, 0.14)",
-      color: "var(--text-secondary)",
+      bg: "var(--icon-folder-bg)",
+      color: "var(--icon-folder)",
       render: (px) => <Folder size={px} />,
     };
   }
 
-  // Arşivler
   if (
     ["zip", "rar", "7z", "tar", "gz", "tgz", "xz", "bz2", "zst"].includes(ext) ||
     cat.includes("arşiv")
   ) {
     return {
-      bg: "rgba(245, 158, 11, 0.15)",
-      color: "var(--amber)",
+      bg: "var(--icon-archive-bg)",
+      color: "var(--icon-archive)",
       render: (px) => <FileArchive size={px} />,
     };
   }
 
-  // Disk kalıpları (.iso / .img / .dmg)
   if (["iso", "img", "dmg", "vhd", "vhdx", "vdi", "qcow2"].includes(ext)) {
     return {
-      bg: "rgba(99, 102, 241, 0.15)",
-      color: "#818cf8",
+      bg: "var(--icon-installer-bg)",
+      color: "var(--icon-installer)",
       render: (px) => <Disc3 size={px} />,
     };
   }
 
-  // Kurulum paketleri
   if (
     ["exe", "msi", "deb", "rpm", "appimage", "pkg", "apk"].includes(ext) ||
     cat.includes("kurulum")
   ) {
     return {
-      bg: "rgba(59, 130, 246, 0.15)",
-      color: "#60a5fa",
+      bg: "var(--icon-installer-bg)",
+      color: "var(--icon-installer)",
       render: (px) => <Package size={px} />,
     };
   }
 
-  // Video
   if (["mp4", "mkv", "mov", "avi", "webm", "wmv", "flv", "m4v"].includes(ext)) {
     return {
-      bg: "rgba(244, 63, 94, 0.14)",
-      color: "#fb7185",
+      bg: "var(--icon-media-bg)",
+      color: "var(--icon-media)",
       render: (px) => <Film size={px} />,
     };
   }
 
-  // Ses / Müzik
   if (["mp3", "wav", "flac", "ogg", "m4a", "aac", "opus"].includes(ext)) {
     return {
-      bg: "rgba(168, 85, 247, 0.14)",
-      color: "#c084fc",
+      bg: "var(--icon-audio-bg)",
+      color: "var(--icon-audio)",
       render: (px) => <Music size={px} />,
     };
   }
 
-  // Görsel
-  if (["png", "jpg", "jpeg", "webp", "gif", "svg", "bmp", "psd", "raw", "heic"].includes(ext)) {
+  if (
+    ["png", "jpg", "jpeg", "webp", "gif", "svg", "bmp", "psd", "raw", "heic"].includes(ext)
+  ) {
     return {
-      bg: "rgba(20, 184, 166, 0.15)",
-      color: "#2dd4bf",
+      bg: "var(--icon-image-bg)",
+      color: "var(--icon-image)",
       render: (px) => <Image size={px} />,
     };
   }
 
-  // Log / Geçici / Dump
   if (
     ["log", "tmp", "dmp", "bak", "old", "crdownload", "part"].includes(ext) ||
     cat.includes("log") ||
     cat.includes("geçici")
   ) {
     return {
-      bg: "rgba(52, 211, 153, 0.14)",
-      color: "var(--green)",
+      bg: "var(--icon-cache-bg)",
+      color: "var(--icon-cache)",
       render: (px) => <ScrollText size={px} />,
     };
   }
 
-  // Veritabanı
   if (["db", "sqlite", "sqlite3", "sql", "parquet", "mdb"].includes(ext)) {
     return {
-      bg: "rgba(14, 165, 233, 0.15)",
-      color: "#38bdf8",
+      bg: "var(--icon-db-bg)",
+      color: "var(--icon-db)",
       render: (px) => <Database size={px} />,
     };
   }
 
-  // Kod dosyaları
-  if (["js", "ts", "tsx", "jsx", "rs", "py", "go", "java", "cpp", "c", "json", "yaml", "toml"].includes(ext)) {
+  if (
+    ["js", "ts", "tsx", "jsx", "rs", "py", "go", "java", "cpp", "c", "json", "yaml", "toml"].includes(ext)
+  ) {
     return {
-      bg: "rgba(59, 130, 246, 0.14)",
-      color: "#60a5fa",
+      bg: "var(--icon-code-bg)",
+      color: "var(--icon-code)",
       render: (px) => <FileCode size={px} />,
     };
   }
 
-  // Belgeler
   if (
     ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "rtf", "odt"].includes(ext) ||
     cat.includes("belge")
   ) {
     return {
-      bg: "rgba(56, 189, 248, 0.14)",
-      color: "#38bdf8",
+      bg: "var(--icon-doc-bg)",
+      color: "var(--icon-doc)",
       render: (px) => <FileText size={px} />,
     };
   }
 
   return {
-    bg: "rgba(148, 163, 184, 0.14)",
-    color: "var(--text-secondary)",
+    bg: "var(--icon-default-bg)",
+    color: "var(--icon-default)",
     render: (px) => <File size={px} />,
   };
 }
