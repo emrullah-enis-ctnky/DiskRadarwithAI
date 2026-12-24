@@ -117,7 +117,7 @@ pub fn build_compact_batch_prompt(batch: &[CandidateItem]) -> String {
 
 /// Bir metnin yaklaşık token sayısını tahmin eder (~4 karakter ≈ 1 token).
 pub fn estimate_tokens(text: &str) -> u64 {
-    ((text.chars().count() as u64) + 3) / 4
+    (text.chars().count() as u64).div_ceil(4)
 }
 
 fn estimate_item_tokens(item: &CandidateItem) -> u64 {

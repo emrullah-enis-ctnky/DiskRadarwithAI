@@ -183,18 +183,13 @@ pub fn is_virtual_filesystem(fs_type: &str, mount_point: &str) -> bool {
     }
 
     let mp = mount_point.replace('\\', "/");
-    if mp.starts_with("/snap/")
+    mp.starts_with("/snap/")
         || mp == "/snap"
         || mp.starts_with("/run/")
         || mp.starts_with("/proc")
         || mp.starts_with("/sys")
         || mp.starts_with("/dev")
         || mp.starts_with("/boot")
-    {
-        return true;
-    }
-
-    false
 }
 
 fn strip_windows_drive_prefix(lower_path: &str) -> Option<&str> {

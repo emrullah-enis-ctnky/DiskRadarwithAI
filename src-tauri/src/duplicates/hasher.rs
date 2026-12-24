@@ -14,6 +14,9 @@ use crate::scanner::tree::ScanTree;
 const PARTIAL_CHUNK_BYTES: usize = 16 * 1024; // İlk 16 KB + Son 16 KB
 const FULL_BUFFER_BYTES: usize = 64 * 1024;
 
+type PartialHashKey = (u64, [u8; 32]);
+type PartialHashEntry = (PartialHashKey, PathBuf);
+
 /// İki aşamalı SHA-256 (Aynı Boyut → Kısmi SHA-256 → Tam SHA-256) ile
 /// %100 birebir kopya dosyaları bulur. İçerik yalnızca yerel RAM akışında okunur.
 pub fn find_duplicates<F>(
@@ -57,7 +60,7 @@ where
 
     // Aşama 2: Kısmi SHA-256 (ilk 16 KB + son 16 KB) — paralel rayon
     let processed_partial = AtomicU64::new(0);
-    let partial_results: Vec<Option<((u64, [u8; 32]), PathBuf)>> = size_candidates
+    let partial_results: Vec<Option<PartialHashEntry>> = size_candidates
         .into_par_iter()
         .map(|(sz, path)| {
             if cancel_flag.load(Ordering::Relaxed) {
@@ -135,7 +138,7 @@ where
         })
         .collect();
 
-    groups.sort_by(|a, b| b.wasted_bytes.cmp(&a.wasted_bytes));
+    groups.sort_by_key(|a| std::cmp::Reverse(a.wasted_bytes));
 
     on_progress(DuplicateProgress {
         step: "completed".to_string(),

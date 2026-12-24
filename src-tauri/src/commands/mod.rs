@@ -479,7 +479,7 @@ async fn analyze_candidates(
                     let mut cache = cache_mutex
                         .lock()
                         .map_err(|_| AppError::Ai("Önbellek kilidi alınamadı".to_string()))?;
-                    for (cand, assess) in chunk.iter().zip(assessments.into_iter()) {
+                    for (cand, assess) in chunk.iter().zip(assessments) {
                         cache.insert(cand, &assess);
                         batch_scored.push(merge_scored_item(cand, assess));
                     }

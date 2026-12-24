@@ -20,6 +20,9 @@ pub fn scan_directory<F>(
 where
     F: FnMut(ScanProgress),
 {
+    if cancel_flag.load(Ordering::Relaxed) {
+        return Err(AppError::Cancelled);
+    }
     if let Some(reason) = is_hard_blocked(root) {
         return Err(AppError::HardBlocked(reason.message_tr()));
     }
@@ -45,29 +48,26 @@ where
                 children.clear();
                 return;
             }
-            for entry_res in children.iter_mut() {
-                if let Ok(entry) = entry_res {
-                    let entry_path = entry.path();
+            for entry in children.iter_mut().flatten() {
+                let entry_path = entry.path();
 
-                    // 1) Hard-Block yollarını taramaya girmeden buda
-                    if is_hard_blocked(&entry_path).is_some() {
-                        entry.read_children_path = None;
-                        continue;
-                    }
+                // 1) Hard-Block yollarını taramaya girmeden buda
+                if is_hard_blocked(&entry_path).is_some() {
+                    entry.read_children_path = None;
+                    continue;
+                }
 
-                    // 2) Symlink veya Windows reparse point ise içine inme
-                    if entry.file_type.is_symlink() {
-                        entry.read_children_path = None;
-                        continue;
-                    }
+                // 2) Symlink veya Windows reparse point ise içine inme
+                if entry.file_type.is_symlink() {
+                    entry.read_children_path = None;
+                    continue;
+                }
 
-                    if entry.file_type.is_dir() {
-                        if is_cross_filesystem(&entry_path, root_dev)
-                            || is_windows_reparse_point(&entry_path)
-                        {
-                            entry.read_children_path = None;
-                        }
-                    }
+                if entry.file_type.is_dir()
+                    && (is_cross_filesystem(&entry_path, root_dev)
+                        || is_windows_reparse_point(&entry_path))
+                {
+                    entry.read_children_path = None;
                 }
             }
         });
@@ -176,6 +176,10 @@ where
                 elapsed_ms: start.elapsed().as_millis() as u64,
             });
         }
+    }
+
+    if cancel_flag.load(Ordering::Relaxed) {
+        return Err(AppError::Cancelled);
     }
 
     tree.duration_ms = start.elapsed().as_millis() as u64;

@@ -3,7 +3,7 @@ use std::path::Path;
 use crate::folding::rules::{is_known_foldable_dir, is_suspicious_remnant_ext};
 use crate::models::{AiAssessment, AnalysisSource, CandidateItem, CandidateType, RiskLevel};
 
-/// 1. Katman Token Optimizasyonu:
+/// Token Optimizasyonu (1. Katman):
 /// %100 kesin bilinen önbellek/build/temp klasörlerini tek bir AI token'ı harcamadan
 /// yerel olarak değerlendirir. Belirsiz öğeler `None` döner ve Gemini'ye gider.
 pub fn try_deterministic_preclassify(item: &CandidateItem) -> Option<AiAssessment> {

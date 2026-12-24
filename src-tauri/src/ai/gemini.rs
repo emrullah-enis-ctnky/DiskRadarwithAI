@@ -97,6 +97,7 @@ impl GeminiClient {
     /// 25–35 öğelik tek bir paketi Structured JSON Output ile analiz eder.
     /// `HTTP 429` / `5xx` durumlarında exponential backoff + `Retry-After` uygular;
     /// erişilemezse paket bazlı yerel yedek puanlamaya düşer.
+    #[allow(clippy::too_many_arguments)]
     pub async fn analyze_batch(
         &self,
         api_key: &str,
