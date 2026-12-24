@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, KeyRound, Loader2, Trash2, X } from "lucide-react";
+import { Check, KeyRound, Trash2, X } from "lucide-react";
 import type {
   AppSettingsDto,
   GeminiModelInfo,
@@ -194,7 +194,7 @@ export function SettingsModal({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="modal-card"
+        className={`modal-card loading-frame ${verifying ? "is-loading" : ""}`}
         style={{ maxWidth: "470px" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -260,11 +260,7 @@ export function SettingsModal({
               onClick={() => void handleVerify()}
               disabled={!canVerify || verifying}
             >
-              {verifying ? (
-                <Loader2 size={14} className="spin" />
-              ) : verified ? (
-                <Check size={14} />
-              ) : null}
+              {!verifying && verified ? <Check size={14} /> : null}
               <span>{verifying ? "Kontrol..." : "Doğrula"}</span>
             </button>
             {settings.hasApiKey && (

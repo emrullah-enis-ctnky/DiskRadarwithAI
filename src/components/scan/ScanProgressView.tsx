@@ -1,4 +1,4 @@
-import { Loader2, OctagonX } from "lucide-react";
+import { OctagonX, Radar } from "lucide-react";
 import type { ScanProgress, ScanStage } from "../../types";
 import { formatBytes, formatDuration } from "../../utils/format";
 
@@ -31,7 +31,7 @@ export function ScanProgressView({
   return (
     <div className="center-stage">
       <section
-        className="home-card"
+        className="home-card loading-frame is-loading"
         style={{ display: "flex", flexDirection: "column", gap: "20px" }}
       >
         <div
@@ -43,7 +43,20 @@ export function ScanProgressView({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <Loader2 size={22} color="var(--accent)" className="spin" />
+            <span
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                background: "var(--accent-soft)",
+                color: "var(--accent)",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Radar size={20} />
+            </span>
             <div>
               <h2 style={{ fontSize: "18px", fontWeight: 700 }}>Taranıyor</h2>
               <p className="mono" style={{ color: "var(--text-secondary)", fontSize: "12px" }}>

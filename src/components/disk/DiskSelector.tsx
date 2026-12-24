@@ -25,7 +25,7 @@ export function DiskSelector({
 }: DiskSelectorProps) {
   return (
     <div className="center-stage">
-      <section className="home-card">
+      <section className={`home-card loading-frame ${loading ? "is-loading" : ""}`}>
         <div
           style={{
             flexShrink: 0,

@@ -141,7 +141,7 @@ input[type="checkbox"] {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 4px;
+  padding: 6px 6px 6px 4px;
 }
 
 .card {
@@ -257,7 +257,6 @@ input[type="checkbox"] {
 .disk-card:hover {
   border-color: var(--border-strong);
   background: var(--bg-hover);
-  transform: translateY(-1px);
 }
 
 .disk-card.selected {
@@ -623,14 +622,48 @@ input[type="checkbox"] {
   color: var(--text-secondary);
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+/* Kart çevresinde dolaşan tema uyumlu yükleme animasyonu */
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
 }
 
-.spin {
-  animation: spin 1s linear infinite;
+.loading-frame {
+  position: relative;
+}
+
+.loading-frame.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2.5px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 245deg,
+    color-mix(in srgb, var(--accent) 45%, transparent) 295deg,
+    var(--accent) 342deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(var(--accent-contrast) 0 0) content-box,
+    linear-gradient(var(--accent-contrast) 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(var(--accent-contrast) 0 0) content-box,
+    linear-gradient(var(--accent-contrast) 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 5;
+  animation: border-beam-orbit 1.8s linear infinite;
+}
+
+@keyframes border-beam-orbit {
+  to {
+    --beam-angle: 360deg;
+  }
 }
 
 /* Yukarıdan aşağı akıcı açılma animasyonu (Model & Thinking bölümü) */
