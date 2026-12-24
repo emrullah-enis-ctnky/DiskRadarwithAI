@@ -6,7 +6,7 @@
 [![Framework: Tauri v2](https://img.shields.io/badge/Framework-Tauri%20v2-24C8D8.svg)](https://v2.tauri.app/)
 [![Backend: Rust](https://img.shields.io/badge/Backend-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Frontend: React + TS](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-61DAFB.svg)](https://react.dev/)
-[![Platform: Windows & Linux](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey.svg)](#top)
+[![Platform: Windows, Linux & macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS%20(untested)-lightgrey.svg)](#top)
 [![Roadmap](https://img.shields.io/badge/Roadmap-v1%20Read--Only%20%E2%86%92%20v2-yellow.svg)](./ROADMAP.md)
 
 **Language / Dil / Sprache:** [**English**](#en) · [**Türkçe**](#tr) · [**Deutsch**](#de)
@@ -27,7 +27,9 @@ Traditional disk analyzers only tell you which folders take up gigabytes of spac
 
 ### Key Features
 
-- **Single-Package, Cross-Platform:** Built with Tauri v2 (Rust + React/TypeScript) for Windows and Linux as a standalone package/executable requiring no external runtime libraries (`rustls-tls` eliminates OpenSSL dependencies).
+- **Single-Package, Cross-Platform:** Built with Tauri v2 (Rust + React/TypeScript) for Windows, Linux, and macOS (`.dmg`) as a standalone package/executable requiring no external runtime libraries (`rustls-tls` eliminates OpenSSL dependencies).
+
+> **macOS Support Notice:** Universal macOS `.dmg` builds (Apple Silicon & Intel) are generated automatically via GitHub Actions, but **have not been tested on a physical Mac yet** (no macOS hardware available). Feedback and issue reports from macOS users are welcome!
 - **4-Stage Funnel for Millions of Files:** Parallel metadata scanning and bottom-up folder folding reduce massive drives into concise, AI-ready summaries without losing meaningful structure.
 - **Two-Phase Smart Analysis:**
   - **Phase 1 (Large Items):** Oversized individual files and folded large folders are analyzed and displayed immediately in the first pass.
@@ -76,12 +78,14 @@ Critical OS paths are excluded from scanning and analysis by a dedicated central
 | :--- | :--- |
 | **Linux** | `/proc`, `/sys`, `/dev`, `/usr`, `/boot`, `/bin`, `/sbin`, `/lib`, `/etc`, `/run` |
 | **Windows** | `Windows`, `Program Files`, `Program Files (x86)`, `System Volume Information`, `$Recycle.Bin`, `Recovery` |
+| **macOS** | `/System`, `/Library`, `/Applications`, `/private/var/vm`, `/private/etc`, `/private/var/db`, `/cores` |
 
 #### Privacy, Path Masking & Encrypted `.env`
 
 - File contents are **never** uploaded or shared with AI (scanning reads metadata only; Phase 2 duplicate verification hashes files strictly in local RAM streams).
 - Usernames are automatically masked before any payload is sent:
   - `/home/username/Downloads/setup.iso` → `/home/USER/Downloads/setup.iso`
+  - `/Users/username/Downloads/setup.dmg` → `/Users/USER/Downloads/setup.dmg`
   - `C:\Users\username\AppData\Local\Temp` → `C:\Users\USER\AppData\Local\Temp`
 - **Encrypted `.env` Secrets:** API keys (`GEMINI_API_KEY`) and sensitive parameters are stored exclusively in a `.gitignore`-protected `.env` file using authenticated **AES-256-GCM** encryption (`enc:v1:...`), decrypted only in Rust backend memory (`zeroize`-wiped after use), and never exposed to the frontend, logs, or exported reports.
 
@@ -114,7 +118,7 @@ The final **Deletion Priority (0–100)** is calculated deterministically inside
 
 | Layer | Technologies | Responsibility |
 | :--- | :--- | :--- |
-| **App Framework** | Tauri v2 | Single-package native desktop app for Windows & Linux |
+| **App Framework** | Tauri v2 | Single-package native desktop app for Windows, Linux & macOS (`.dmg`) |
 | **Backend** | Rust, `jwalk`, `rayon`, `sysinfo`, `sha2` | Parallel scanning, disk discovery, in-RAM folding, SHA-256 deduplication |
 | **Security & Secrets** | `dotenvy`, `aes-gcm`, `argon2`, `zeroize` | Encrypted `.env` secret management & Hard-Block firewall (zero OpenSSL) |
 | **Network / AI Client** | `reqwest` (`rustls-tls`), Gemini REST API | OpenSSL-free Structured JSON Output AI analysis & token optimizer |
@@ -149,6 +153,7 @@ The project is currently in its architectural design and v1.0 preparation stage.
 - **Tauri v2 system dependencies:**
   - **Linux:** WebKitGTK and standard build tools (`build-essential`, `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, etc.)
   - **Windows:** Visual Studio C++ Build Tools and WebView2 (pre-installed on Windows 10/11)
+  - **macOS:** Xcode Command Line Tools (`xcode-select --install`) *(Note: macOS `.dmg` builds are produced via CI and not yet tested on physical hardware)*
 - **Gemini API Key (Encrypted `.env`):** Stored encrypted in `.env` (see `.env.example`; optional — works offline via the local fallback scorer)
 
 ### License
@@ -173,7 +178,9 @@ Klasik disk analiz araçları size yalnızca hangi klasörün kaç GB yer kaplad
 
 ### Temel Özellikler
 
-- **Tek Paket, Çapraz Platform:** Tauri v2 (Rust + React/TypeScript) ile Windows ve Linux için harici kütüphane kurulumu gerektirmeden derlenir (`rustls-tls` sayesinde OpenSSL bağımlılığı yoktur).
+- **Tek Paket, Çapraz Platform:** Tauri v2 (Rust + React/TypeScript) ile Windows, Linux ve macOS (`.dmg`) için harici kütüphane kurulumu gerektirmeden derlenir (`rustls-tls` sayesinde OpenSSL bağımlılığı yoktur).
+
+> **macOS Desteği Notu:** Apple Silicon ve Intel uyumlu Universal macOS `.dmg` paketleri GitHub Actions üzerinden otomatik olarak derlenmektedir; ancak **macOS cihazımız bulunmadığı için fiziksel bir Mac üzerinde test edilmemiştir**. macOS kullanıcılarının geri bildirim ve hata bildirimleri memnuniyetle karşılanır.
 - **Milyonlarca Dosya İçin 4 Aşamalı Huni:** Paralel metadata taraması ve aşağıdan yukarıya (bottom-up) klasör katlama sayesinde devasa diskler AI bağlamına zahmetsizce sığar.
 - **İki Fazlı Akıllı Analiz:**
   - **Faz 1 (Büyükler):** Büyük tekil dosyalar ve katlanmış büyük klasörler ilk turda hemen ekrana gelir.
@@ -222,12 +229,14 @@ Kritik sistem yolları daha tarama ve analiz aşamasında merkezi bir güvenlik 
 | :--- | :--- |
 | **Linux** | `/proc`, `/sys`, `/dev`, `/usr`, `/boot`, `/bin`, `/sbin`, `/lib`, `/etc`, `/run` |
 | **Windows** | `Windows`, `Program Files`, `Program Files (x86)`, `System Volume Information`, `$Recycle.Bin`, `Recovery` |
+| **macOS** | `/System`, `/Library`, `/Applications`, `/private/var/vm`, `/private/etc`, `/private/var/db`, `/cores` |
 
 #### Gizlilik, Veri Maskeleme ve Şifreli `.env`
 
 - Dosya içerikleri **asla** AI'a gönderilmez (taramada sadece metadata okunur; Faz 2 kopya doğrulamasında SHA-256 yalnızca yerel RAM akışında hesaplanır).
 - AI'a gönderilen yollar göndermeden önce otomatik anonimleştirilir:
   - `/home/kullanici_adi/Downloads/setup.iso` → `/home/USER/Downloads/setup.iso`
+  - `/Users/kullanici_adi/Downloads/setup.dmg` → `/Users/USER/Downloads/setup.dmg`
   - `C:\Users\kullanici_adi\AppData\Local\Temp` → `C:\Users\USER\AppData\Local\Temp`
 - **Şifreli `.env` Yönetimi:** API anahtarları (`GEMINI_API_KEY`) ve hassas yapılandırmalar `.gitignore` korumalı `.env` dosyasında **AES-256-GCM** ile şifrelenmiş (`enc:v1:...`) olarak tutulur; yalnızca Rust backend belleğinde çözülüp kullanım sonrası `zeroize` ile temizlenir, frontend'e, loglara veya raporlara asla sızdırılmaz.
 
@@ -260,7 +269,7 @@ Nihai **Silme Önceliği (0–100)** uygulamanın kendisinde deterministik olara
 
 | Katman | Teknolojiler | Sorumluluk |
 | :--- | :--- | :--- |
-| **Uygulama Çatısı** | Tauri v2 | Windows ve Linux için tek paket / yerel masaüstü uygulaması |
+| **Uygulama Çatısı** | Tauri v2 | Windows, Linux ve macOS (`.dmg`) için tek paket / yerel masaüstü uygulaması |
 | **Backend** | Rust, `jwalk`, `rayon`, `sysinfo`, `sha2` | Paralel disk tarama, disk keşfi, RAM ağaç/katlama, SHA-256 kopya tespiti |
 | **Güvenlik & Gizli Bilgi** | `dotenvy`, `aes-gcm`, `argon2`, `zeroize` | Şifreli `.env` anahtar yönetimi ve Hard-Block güvenlik duvarı (OpenSSL'siz) |
 | **Ağ / AI İstemcisi** | `reqwest` (`rustls-tls`), Gemini REST API | OpenSSL bağımlılığı olmadan Structured JSON Output ile AI analizi ve token optimizasyonu |
@@ -295,6 +304,7 @@ Proje şu anda mimari tasarım ve v1.0 geliştirme hazırlığı aşamasındadı
 - **Tauri v2 sistem önkoşulları:**
   - **Linux:** WebKitGTK ve temel derleme araçları (`build-essential`, `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` vb.)
   - **Windows:** Visual Studio C++ Build Tools ve WebView2 (Windows 10/11'de yerleşik)
+  - **macOS:** Xcode Command Line Tools (`xcode-select --install`) *(Not: macOS `.dmg` paketleri CI üzerinden derlenir, fiziksel Mac cihazda test edilmemiştir)*
 - **Gemini API Anahtarı (Şifreli `.env`):** `.env` dosyasında şifreli tutulur (bkz. `.env.example`; isteğe bağlı — anahtar olmadan da yerel yedek puanlama ile çevrimdışı analiz yapılabilir)
 
 ### Lisans
@@ -319,7 +329,9 @@ Klassische Speicheranalyse-Tools zeigen lediglich an, welche Ordner wie viele Gi
 
 ### Hauptfunktionen
 
-- **Einzelpaket, plattformübergreifend:** Mit Tauri v2 (Rust + React/TypeScript) als eigenständiges Paket/Programm für Windows und Linux kompiliert – ohne externe Laufzeitbibliotheken (keine OpenSSL-Abhängigkeit dank `rustls-tls`).
+- **Einzelpaket, plattformübergreifend:** Mit Tauri v2 (Rust + React/TypeScript) als eigenständiges Paket/Programm für Windows, Linux und macOS (`.dmg`) kompiliert – ohne externe Laufzeitbibliotheken (keine OpenSSL-Abhängigkeit dank `rustls-tls`).
+
+> **Hinweis zu macOS:** Universelle macOS-`.dmg`-Pakete (Apple Silicon & Intel) werden automatisch über GitHub Actions erstellt, wurden jedoch **noch nicht auf einem physischen Mac getestet** (kein macOS-Gerät vorhanden). Rückmeldungen und Fehlerberichte von macOS-Nutzern sind jederzeit willkommen!
 - **4-stufiger Trichter für Millionen Dateien:** Paralleles Metadaten-Scanning und Bottom-Up-Ordnerfaltung reduzieren riesige Laufwerke auf kompakte, KI-taugliche Zusammenfassungen.
 - **Zweistufige intelligente Analyse:**
   - **Phase 1 (Große Einträge):** Große Einzeldateien und gefaltete Großordner werden im ersten Durchgang analysiert und sofort angezeigt.
@@ -368,12 +380,14 @@ Kritische Systempfade werden durch eine zentrale Sicherheitslogik bereits währe
 | :--- | :--- |
 | **Linux** | `/proc`, `/sys`, `/dev`, `/usr`, `/boot`, `/bin`, `/sbin`, `/lib`, `/etc`, `/run` |
 | **Windows** | `Windows`, `Program Files`, `Program Files (x86)`, `System Volume Information`, `$Recycle.Bin`, `Recovery` |
+| **macOS** | `/System`, `/Library`, `/Applications`, `/private/var/vm`, `/private/etc`, `/private/var/db`, `/cores` |
 
 #### Datenschutz, Pfadmaskierung & Verschlüsselte `.env`
 
 - Dateiinhalte werden **niemals** an die KI übertragen (beim Scan werden nur Metadaten gelesen; die SHA-256-Prüfung in Phase 2 erfolgt ausschließlich lokal im RAM-Stream).
 - Benutzernamen werden vor dem Versand automatisch maskiert:
   - `/home/benutzername/Downloads/setup.iso` → `/home/USER/Downloads/setup.iso`
+  - `/Users/benutzername/Downloads/setup.dmg` → `/Users/USER/Downloads/setup.dmg`
   - `C:\Users\benutzername\AppData\Local\Temp` → `C:\Users\USER\AppData\Local\Temp`
 - **Verschlüsselte `.env`-Verwaltung:** API-Schlüssel (`GEMINI_API_KEY`) und sensible Werte liegen ausschließlich **AES-256-GCM-verschlüsselt** (`enc:v1:...`) in einer `.gitignore`-geschützten `.env`-Datei, werden nur im Rust-Backend entschlüsselt (nach Gebrauch per `zeroize` aus dem RAM gelöscht) und gelangen nie ins Frontend, in Logs oder Exporte.
 
@@ -406,7 +420,7 @@ Die endgültige **Löschpriorität (0–100)** berechnet die Anwendung determini
 
 | Ebene | Technologien | Aufgabe |
 | :--- | :--- | :--- |
-| **App-Framework** | Tauri v2 | Eigenständige Desktop-App als Einzelpaket für Windows & Linux |
+| **App-Framework** | Tauri v2 | Eigenständige Desktop-App als Einzelpaket für Windows, Linux & macOS (`.dmg`) |
 | **Backend** | Rust, `jwalk`, `rayon`, `sysinfo`, `sha2` | Paralleles Scannen, Laufwerkserkennung, RAM-Faltung, SHA-256-Duplikatprüfung |
 | **Sicherheit & Secrets** | `dotenvy`, `aes-gcm`, `argon2`, `zeroize` | Verschlüsselte `.env`-Schlüsselverwaltung & Hard-Block-Schutz (ohne OpenSSL) |
 | **Netzwerk / KI-Client** | `reqwest` (`rustls-tls`), Gemini REST API | OpenSSL-freie KI-Analyse mit Structured JSON Output & Token-Optimierung |
@@ -441,6 +455,7 @@ Das Projekt befindet sich derzeit in der Architektur- und v1.0-Vorbereitungsphas
 - **Tauri-v2-Systemvoraussetzungen:**
   - **Linux:** WebKitGTK und grundlegende Build-Tools (`build-essential`, `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` usw.)
   - **Windows:** Visual Studio C++ Build Tools und WebView2 (unter Windows 10/11 vorinstalliert)
+  - **macOS:** Xcode Command Line Tools (`xcode-select --install`) *(Hinweis: macOS-`.dmg`-Pakete werden per CI erstellt und sind noch nicht auf physischer Hardware getestet)*
 - **Gemini-API-Schlüssel (Verschlüsselte `.env`):** Verschlüsselt in `.env` hinterlegt (siehe `.env.example`; optional – funktioniert über die lokale Ausweichbewertung auch offline)
 
 ### Lizenz

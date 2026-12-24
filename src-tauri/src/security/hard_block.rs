@@ -8,6 +8,7 @@ pub enum BlockReason {
     EmptyPath,
     PathTraversal,
     LinuxSystemPath(&'static str),
+    MacOsSystemPath(&'static str),
     WindowsSystemPath(&'static str),
     WindowsRootSystemFile(&'static str),
 }
@@ -21,6 +22,9 @@ impl BlockReason {
             }
             BlockReason::LinuxSystemPath(prefix) => {
                 format!("Kritik Linux sistem yolu koruma altında: {prefix}")
+            }
+            BlockReason::MacOsSystemPath(prefix) => {
+                format!("Kritik macOS sistem yolu koruma altında: {prefix}")
             }
             BlockReason::WindowsSystemPath(prefix) => {
                 format!("Kritik Windows sistem yolu koruma altında: {prefix}")
@@ -48,6 +52,17 @@ const LINUX_HARD_BLOCK_PREFIXES: &[&str] = &[
     "/var/lib",
     "/var/run",
     "/lost+found",
+];
+
+const MACOS_HARD_BLOCK_PREFIXES: &[&str] = &[
+    "/System",
+    "/Library",
+    "/Applications",
+    "/private/var/vm",
+    "/private/etc",
+    "/private/var/db",
+    "/cores",
+    "/Volumes/.timemachine",
 ];
 
 const WINDOWS_HARD_BLOCK_SEGMENTS: &[&str] = &[
@@ -125,7 +140,7 @@ pub fn is_hard_blocked_str(raw: &str) -> Option<BlockReason> {
         return Some(BlockReason::PathTraversal);
     }
 
-    // 1) Linux kök sistem yolları
+    // 1) Linux ve macOS kök sistem yolları
     if normalized.starts_with('/') {
         for &prefix in LINUX_HARD_BLOCK_PREFIXES {
             if normalized == prefix
@@ -134,6 +149,15 @@ pub fn is_hard_blocked_str(raw: &str) -> Option<BlockReason> {
                     .is_some_and(|rest| rest.starts_with('/'))
             {
                 return Some(BlockReason::LinuxSystemPath(prefix));
+            }
+        }
+        for &prefix in MACOS_HARD_BLOCK_PREFIXES {
+            if normalized == prefix
+                || normalized
+                    .strip_prefix(prefix)
+                    .is_some_and(|rest| rest.starts_with('/'))
+            {
+                return Some(BlockReason::MacOsSystemPath(prefix));
             }
         }
     }
@@ -222,6 +246,13 @@ pub fn is_virtual_filesystem(fs_type: &str, mount_point: &str) -> bool {
         || mp.starts_with("/dev")
         || mp.starts_with("/boot")
         || mp.starts_with("/tmp/.mount_")
+        || mp.starts_with("/System/Volumes/VM")
+        || mp.starts_with("/System/Volumes/Preboot")
+        || mp.starts_with("/System/Volumes/Update")
+        || mp.starts_with("/System/Volumes/xarts")
+        || mp.starts_with("/System/Volumes/iSCPreboot")
+        || mp.starts_with("/System/Volumes/Hardware")
+        || fs_lower == "devfs"
         || matches!(
             mp.as_str(),
             "/srv" | "/root" | "/var/cache" | "/var/tmp" | "/var/log"
@@ -292,6 +323,16 @@ mod tests {
         assert!(is_hard_blocked_str("/mnt/windows/Program Files/Epic Games").is_some());
         assert!(is_hard_blocked_str("/mnt/windows/pagefile.sys").is_some());
         assert!(is_hard_blocked_str("/mnt/windows/Users/enisc/Downloads").is_none());
+    }
+
+    #[test]
+    fn blocks_macos_system_paths_and_allows_user_paths() {
+        assert!(is_hard_blocked_str("/System/Library/CoreServices").is_some());
+        assert!(is_hard_blocked_str("/Library/Preferences").is_some());
+        assert!(is_hard_blocked_str("/Applications/Safari.app").is_some());
+        assert!(is_hard_blocked_str("/private/var/vm/swapfile0").is_some());
+        assert!(is_hard_blocked_str("/Users/enis/Downloads/archive.zip").is_none());
+        assert!(is_hard_blocked_str("/Users/enis/Library/Caches/test").is_none());
     }
 
     #[test]

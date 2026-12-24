@@ -1,4 +1,4 @@
-name: Release & Package (Windows & Linux)
+name: Release & Package (Windows, Linux & macOS)
 
 on:
   push:
@@ -17,8 +17,13 @@ jobs:
         include:
           - platform: windows-latest
             artifact_name: DiskRadar-AI-Windows
+            args: ''
           - platform: ubuntu-22.04
             artifact_name: DiskRadar-AI-Linux
+            args: ''
+          - platform: macos-latest
+            artifact_name: DiskRadar-AI-macOS-Universal
+            args: '--target universal-apple-darwin'
 
     runs-on: ${{ matrix.platform }}
 
@@ -34,6 +39,8 @@ jobs:
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
@@ -65,6 +72,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'DiskRadar AI v__VERSION__ — AI-Powered Cross-Platform Disk Analyzer'
+          args: ${{ matrix.args }}
           releaseBody: |
             **Languages / Diller / Sprachen:** [English](#english) · [Türkçe](#türkçe) · [Deutsch](#deutsch)
 
@@ -73,14 +81,14 @@ jobs:
             <a id="english"></a>
             ## 🇬🇧 English — DiskRadar AI v__VERSION__
 
-            A fast, cross-platform (Windows & Linux) disk analysis and smart cleanup tool built with Rust + Tauri v2 and powered by the Gemini API.
+            A fast, cross-platform (Windows, Linux & macOS) disk analysis and smart cleanup tool built with Rust + Tauri v2 and powered by the Gemini API.
 
             ### Key Features
             - **Multi-Core Fast Scanning:** Scans hundreds of thousands of files in seconds using `jwalk` + `rayon`, with instant cancellation.
             - **Smart Folder Folding & Duplicate Detection:** Automatically groups cache/build directories (`node_modules`, `.cache`, `Temp`, etc.) and finds exact duplicate files via 3-stage SHA-256 hashing.
             - **Single-Request Gemini AI Analysis:** Filters known caches locally at 0 tokens and analyzes remaining items in a single structured JSON request (free-tier friendly, with automatic `gemini-3.5-flash-lite` fallback).
-            - **Privacy First:** File contents are never read or uploaded; usernames (`/home/USER`, `C:\Users\USER`) are automatically masked. Your API key is stored in an AES-256-GCM + Argon2id encrypted `.env` file.
-            - **Hard-Block Shield & Safe Deletion:** Critical Linux and Windows system paths (including mounted NTFS drives) are protected. Permanent deletion automatically prompts for OS admin elevation (Linux Polkit / Windows UAC) when required.
+            - **Privacy First:** File contents are never read or uploaded; usernames (`/home/USER`, `/Users/USER`, `C:\Users\USER`) are automatically masked. Your API key is stored in an AES-256-GCM + Argon2id encrypted `.env` file.
+            - **Hard-Block Shield & Safe Deletion:** Critical Linux, Windows, and macOS system paths (including mounted NTFS drives) are protected. Permanent deletion automatically prompts for OS admin elevation (Linux Polkit / Windows UAC / macOS admin prompt) when required.
             - **Modern UI & Export:** Dark/Light themes, priority/category tree view, **All Files** explorer, scan history, and one-click Markdown (`.md`) / offline HTML (`.html`) report export.
 
             ### Downloads
@@ -91,7 +99,11 @@ jobs:
             | **Linux (64-bit)** | `*.AppImage` | Portable package (`chmod +x` and run) |
             | **Linux (Debian/Ubuntu)** | `*.deb` | `sudo apt install ./DiskRadar*.deb` |
             | **Linux (Fedora/RHEL)** | `*.rpm` | `sudo dnf install ./DiskRadar*.rpm` |
+            | **macOS (Universal — Apple Silicon & Intel)** | `*_universal.dmg` | Disk image *(experimental — see note below)* |
 
+            > **macOS Experimental Notice:** macOS `.dmg` builds are compiled automatically via GitHub Actions and **have not been tested on a physical Mac** yet (the developer does not own a Mac). Feedback and issue reports from macOS users are very welcome!
+            > Since the app is unsigned, macOS Gatekeeper may block the first launch; run `xattr -cr "/Applications/DiskRadar AI.app"` (or use *System Settings → Privacy & Security → Open Anyway*).
+            >
             > **Windows SmartScreen Note:** Since the app is not yet code-signed, Windows may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway** to proceed.
 
             ---
@@ -99,14 +111,14 @@ jobs:
             <a id="türkçe"></a>
             ## 🇹🇷 Türkçe — DiskRadar AI v__VERSION__
 
-            Windows ve Linux için geliştirilen, Rust + Tauri v2 tabanlı hızlı disk analizi ve Gemini AI destekli akıllı temizlik aracı.
+            Windows, Linux ve macOS için geliştirilen, Rust + Tauri v2 tabanlı hızlı disk analizi ve Gemini AI destekli akıllı temizlik aracı.
 
             ### Öne Çıkan Özellikler
             - **Çok Çekirdekli Hızlı Tarama:** `jwalk` + `rayon` ile yüz binlerce dosyayı saniyeler içinde tarar; anında iptal edilebilir.
             - **Akıllı Klasör Katlama ve Kopya Tespiti:** Önbellek/build klasörlerini (`node_modules`, `.cache`, `Temp` vb.) otomatik gruplar; 3 aşamalı SHA-256 ile birebir kopya dosyaları bulur.
             - **Tek İstekli Gemini AI Analizi:** Bilinen önbellekleri yerelde 0 token ile eler; incelenmesi gereken dosyaları tek bir JSON isteğinde analiz eder (ücretsiz API kotasına dost, otomatik `gemini-3.5-flash-lite` yedekli).
-            - **Gizlilik Odaklı:** Dosya içerikleri asla okunmaz veya gönderilmez; kullanıcı adları (`/home/USER`, `C:\Users\USER`) otomatik maskelenir. API anahtarı AES-256-GCM + Argon2id ile şifreli `.env` dosyasında saklanır.
-            - **Hard-Block Koruması & Güvenli Silme:** Kritik Linux ve Windows sistem dizinleri (bağlı NTFS diskler dahil) engellenir. Kalıcı silme işleminde gerekirse işletim sisteminin yönetici yetki penceresi (Linux Polkit / Windows UAC) otomatik açılır.
+            - **Gizlilik Odaklı:** Dosya içerikleri asla okunmaz veya gönderilmez; kullanıcı adları (`/home/USER`, `/Users/USER`, `C:\Users\USER`) otomatik maskelenir. API anahtarı AES-256-GCM + Argon2id ile şifreli `.env` dosyasında saklanır.
+            - **Hard-Block Koruması & Güvenli Silme:** Kritik Linux, Windows ve macOS sistem dizinleri (bağlı NTFS diskler dahil) engellenir. Kalıcı silme işleminde gerekirse işletim sisteminin yönetici yetki penceresi (Linux Polkit / Windows UAC / macOS yönetici şifre penceresi) otomatik açılır.
             - **Modern Arayüz & Raporlama:** Karanlık/Aydınlık tema, öncelik/kategori ağaç görünümü, **Tüm Dosyalar** gezgini, tarama geçmişi ve tek tıkla Markdown (`.md`) / çevrimdışı HTML (`.html`) rapor dışa aktarımı.
 
             ### İndirme ve Kurulum
@@ -117,7 +129,11 @@ jobs:
             | **Linux (64-bit)** | `*.AppImage` | Kurulum gerektirmeyen taşınabilir paket (`chmod +x` yapıp çalıştırın) |
             | **Linux (Debian/Ubuntu)** | `*.deb` | `sudo apt install ./DiskRadar*.deb` |
             | **Linux (Fedora/RHEL)** | `*.rpm` | `sudo dnf install ./DiskRadar*.rpm` |
+            | **macOS (Universal — Apple Silicon & Intel)** | `*_universal.dmg` | Disk kalıbı *(deneysel — aşağıdaki nota bakın)* |
 
+            > **macOS Deneysel Sürüm Notu:** macOS `.dmg` paketleri GitHub Actions üzerinde otomatik derlenmektedir ancak **geliştiricinin macOS cihazı bulunmadığı için fiziksel bir Mac üzerinde test edilmemiştir**. macOS kullanıcılarından gelecek geri bildirim ve hata bildirimleri çok değerlidir.
+            > Uygulama Apple imzalı olmadığı için ilk açılışta Gatekeeper uyarısı çıkarsa `xattr -cr "/Applications/DiskRadar AI.app"` komutunu çalıştırabilir (veya *Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç* seçeneğini kullanabilirsiniz).
+            >
             > **Windows SmartScreen Notu:** Uygulama henüz kod imzalama sertifikasına sahip olmadığı için ilk açılışta *"Windows bilgisayarınızı korudu"* uyarısı görünebilir. **Ek bilgi → Yine de çalıştır** seçeneğiyle devam edebilirsiniz.
 
             ---
@@ -125,14 +141,14 @@ jobs:
             <a id="deutsch"></a>
             ## 🇩🇪 Deutsch — DiskRadar AI v__VERSION__
 
-            Ein schnelles, plattformübergreifendes (Windows & Linux) Festplattenanalyse- und Bereinigungstool auf Basis von Rust + Tauri v2 mit Gemini-AI-Unterstützung.
+            Ein schnelles, plattformübergreifendes (Windows, Linux & macOS) Festplattenanalyse- und Bereinigungstool auf Basis von Rust + Tauri v2 mit Gemini-AI-Unterstützung.
 
             ### Hauptfunktionen
             - **Schneller Multi-Core-Scan:** Durchsucht Hunderttausende Dateien in Sekunden mit `jwalk` + `rayon` und lässt sich jederzeit sofort abbrechen.
             - **Intelligentes Ordner-Folding & Duplikaterkennung:** Fasst Cache-/Build-Ordner (`node_modules`, `.cache`, `Temp` usw.) automatisch zusammen und erkennt exakte Duplikate per 3-stufigem SHA-256-Hashing.
             - **Single-Request-Gemini-AI-Analyse:** Bewertet bekannte Caches lokal mit 0 Tokens und analysiert übrige Einträge in einer einzigen strukturierten JSON-Anfrage (Free-Tier-freundlich mit automatischem `gemini-3.5-flash-lite`-Fallback).
-            - **Datenschutz zuerst:** Dateiinhalte werden niemals gelesen oder übertragen; Benutzernamen (`/home/USER`, `C:\Users\USER`) werden automatisch maskiert. Der API-Schlüssel wird AES-256-GCM + Argon2id-verschlüsselt in `.env` gespeichert.
-            - **Hard-Block-Schutz & Sicheres Löschen:** Kritische Linux- und Windows-Systempfade (inkl. gemounteter NTFS-Laufwerke) sind geschützt. Bei Bedarf öffnet das dauerhafte Löschen automatisch den System-Admin-Dialog (Linux Polkit / Windows UAC).
+            - **Datenschutz zuerst:** Dateiinhalte werden niemals gelesen oder übertragen; Benutzernamen (`/home/USER`, `/Users/USER`, `C:\Users\USER`) werden automatisch maskiert. Der API-Schlüssel wird AES-256-GCM + Argon2id-verschlüsselt in `.env` gespeichert.
+            - **Hard-Block-Schutz & Sicheres Löschen:** Kritische Linux-, Windows- und macOS-Systempfade (inkl. gemounteter NTFS-Laufwerke) sind geschützt. Bei Bedarf öffnet das dauerhafte Löschen automatisch den System-Admin-Dialog (Linux Polkit / Windows UAC / macOS-Admin-Dialog).
             - **Moderne Oberfläche & Export:** Dunkles/Helles Design, Prioritäts-/Kategorie-Baumansicht, **Alle Dateien**-Explorer, Scan-Verlauf sowie 1-Klick-Export als Markdown (`.md`) oder Offline-HTML (`.html`).
 
             ### Downloads
@@ -143,14 +159,18 @@ jobs:
             | **Linux (64-Bit)** | `*.AppImage` | Portables Paket (`chmod +x` und starten) |
             | **Linux (Debian/Ubuntu)** | `*.deb` | `sudo apt install ./DiskRadar*.deb` |
             | **Linux (Fedora/RHEL)** | `*.rpm` | `sudo dnf install ./DiskRadar*.rpm` |
+            | **macOS (Universal — Apple Silicon & Intel)** | `*_universal.dmg` | Disk-Image *(experimentell — siehe Hinweis unten)* |
 
+            > **Hinweis zu macOS (Experimentell):** Die macOS-`.dmg`-Pakete werden automatisch über GitHub Actions erstellt, wurden jedoch **noch nicht auf einem physischen Mac getestet** (der Entwickler besitzt kein macOS-Gerät). Feedback und Fehlerberichte von macOS-Nutzern sind sehr willkommen!
+            > Da die App nicht Apple-signiert ist, kann Gatekeeper den ersten Start blockieren; führen Sie `xattr -cr "/Applications/DiskRadar AI.app"` aus (oder nutzen Sie *Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen*).
+            >
             > **Windows-SmartScreen-Hinweis:** Da die Anwendung noch nicht code-signiert ist, kann Windows beim ersten Start *„Der Computer wurde durch Windows geschützt“* anzeigen. Über **Weitere Informationen → Trotzdem ausführen** lässt sich die App normal starten.
           releaseDraft: true
           prerelease: false
 
       - name: Build Package Only (Manual Run)
         if: github.event_name == 'workflow_dispatch'
-        run: npx tauri build
+        run: npx tauri build ${{ matrix.args }}
 
       - name: Upload Artifacts (Manual Run)
         if: github.event_name == 'workflow_dispatch'
@@ -163,5 +183,7 @@ jobs:
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/rpm/*.rpm
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 14

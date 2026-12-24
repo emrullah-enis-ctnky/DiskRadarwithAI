@@ -179,7 +179,46 @@ fn run_os_elevated(target: &Path) -> Result<(), DeleteError> {
     ))
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[cfg(target_os = "macos")]
+fn run_os_elevated(target: &Path) -> Result<(), DeleteError> {
+    let output = Command::new("osascript")
+        .arg("-e")
+        .arg("on run argv")
+        .arg("-e")
+        .arg("do shell script \"/bin/rm -rf -- \" & quoted form of (item 1 of argv) with administrator privileges")
+        .arg("-e")
+        .arg("end run")
+        .arg("--")
+        .arg(target)
+        .output()
+        .map_err(|e| {
+            DeleteError::Other(format!(
+                "macOS yönetici yetki penceresi (osascript) başlatılamadı: {e}"
+            ))
+        })?;
+
+    if output.status.success() && !target.exists() {
+        return Ok(());
+    }
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    if stderr.contains("-128") || stderr.to_ascii_lowercase().contains("cancel") {
+        return Err(DeleteError::Other(
+            "Yönetici yetkisi iptal edildi.".to_string(),
+        ));
+    }
+    if stderr.is_empty() {
+        Err(DeleteError::Other(
+            "Yönetici yetkisiyle silme başarısız oldu (dosya SIP korumalı veya kullanımda olabilir)."
+                .to_string(),
+        ))
+    } else {
+        Err(DeleteError::Other(format!(
+            "Yönetici yetkisiyle silinemedi: {stderr}"
+        )))
+    }
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 fn run_os_elevated(_target: &Path) -> Result<(), DeleteError> {
     Err(DeleteError::Other(
         "Bu işletim sisteminde otomatik yetki yükseltme desteklenmiyor.".to_string(),

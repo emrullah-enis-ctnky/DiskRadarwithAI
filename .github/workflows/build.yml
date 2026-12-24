@@ -1,4 +1,4 @@
-name: CI — Build & Check (Linux & Windows)
+name: CI — Build & Check (Linux, Windows & macOS)
 
 on:
   push:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
