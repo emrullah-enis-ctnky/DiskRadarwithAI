@@ -176,8 +176,11 @@ export async function listTreeChildren(
   });
 }
 
-export async function deleteItem(path: string): Promise<DeleteResultDto> {
-  return invoke<DeleteResultDto>("delete_item", { path });
+export async function deleteItem(
+  path: string,
+  elevated = false,
+): Promise<DeleteResultDto> {
+  return invoke<DeleteResultDto>("delete_item", { path, elevated });
 }
 
 export async function exportReport(

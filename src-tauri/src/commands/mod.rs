@@ -26,6 +26,7 @@ use crate::scanner::disks::list_real_disks;
 use crate::scanner::tree::ScanTree;
 use crate::scanner::walker::scan_directory;
 use crate::scoring::hybrid::merge_scored_item;
+use crate::security::delete::{perform_direct_delete, perform_elevated_delete};
 use crate::security::hard_block::is_hard_blocked;
 
 pub struct ScanSession {
@@ -664,40 +665,24 @@ pub fn list_tree_children(
 }
 
 /// Hard-Block güvenlik kalkanı arkasında doğrudan silme komutu.
+/// `elevated = true` iken Linux'ta `pkexec`, Windows'ta UAC (`runas`) ile tek seferlik
+/// yetki penceresi açarak siler.
 #[tauri::command]
-pub fn delete_item(path: String) -> Result<DeleteResultDto, String> {
-    let trimmed = path.trim();
-    let target = Path::new(trimmed);
-
-    // 1) İlk Hard-Block doğrulaması
-    if let Some(reason) = is_hard_blocked(target) {
-        return Err(reason.message_tr());
-    }
-    if !target.exists() {
-        return Err("Silinmek istenen dosya veya klasör zaten mevcut değil.".to_string());
-    }
-
-    // 2) Symlink / TOCTOU kaçışına karşı canonicalize sonrası ikinci Hard-Block doğrulaması
-    let canonical = target
-        .canonicalize()
-        .map_err(|e| format!("Yol doğrulanamadı: {e}"))?;
-    if let Some(reason) = is_hard_blocked(&canonical) {
-        return Err(reason.message_tr());
-    }
-
-    // Kök dizin silme koruması
-    if canonical.parent().is_none() {
-        return Err("Disk kök dizini güvenlik nedeniyle silinemez.".to_string());
-    }
-
-    if canonical.is_dir() {
-        std::fs::remove_dir_all(&canonical).map_err(|e| format!("Klasör silinemedi: {e}"))?;
-    } else {
-        std::fs::remove_file(&canonical).map_err(|e| format!("Dosya silinemedi: {e}"))?;
-    }
+pub async fn delete_item(path: String, elevated: bool) -> Result<DeleteResultDto, String> {
+    let target = path.clone();
+    tokio::task::spawn_blocking(move || {
+        if elevated {
+            perform_elevated_delete(&target)
+        } else {
+            perform_direct_delete(&target)
+        }
+    })
+    .await
+    .map_err(|e| format!("Silme görevi hatası: {e}"))?
+    .map_err(|err| err.to_ipc_string())?;
 
     Ok(DeleteResultDto {
-        path: trimmed.to_string(),
+        path,
         message: "Öğe kalıcı olarak silindi.".to_string(),
     })
 }

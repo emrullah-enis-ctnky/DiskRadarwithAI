@@ -1,4 +1,4 @@
-import { Trash2, X } from "lucide-react";
+import { ShieldAlert, Trash2, X } from "lucide-react";
 import type { ScoredItem } from "../../types";
 import { formatBytes } from "../../utils/format";
 import { ItemIcon } from "../common/ItemIcon";
@@ -6,8 +6,9 @@ import { ItemIcon } from "../common/ItemIcon";
 interface ConfirmDeleteModalProps {
   item: ScoredItem;
   deleting: boolean;
+  needsElevation: boolean;
   errorMsg: string | null;
-  onConfirm: () => void;
+  onConfirm: (elevated: boolean) => void;
   onClose: () => void;
 }
 
@@ -20,6 +21,7 @@ function getBaseName(fullPath: string): string {
 export function ConfirmDeleteModal({
   item,
   deleting,
+  needsElevation,
   errorMsg,
   onConfirm,
   onClose,
@@ -33,7 +35,7 @@ export function ConfirmDeleteModal({
     >
       <div
         className={`modal-card loading-frame ${deleting ? "is-loading" : ""}`}
-        style={{ maxWidth: "430px" }}
+        style={{ maxWidth: "440px" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -100,14 +102,25 @@ export function ConfirmDeleteModal({
           <button className="btn" onClick={onClose} disabled={deleting}>
             Vazgeç
           </button>
-          <button
-            className="btn btn-danger"
-            onClick={onConfirm}
-            disabled={deleting}
-          >
-            <Trash2 size={14} />
-            <span>{deleting ? "Siliniyor..." : "Kalıcı Olarak Sil"}</span>
-          </button>
+          {needsElevation ? (
+            <button
+              className="btn btn-danger"
+              onClick={() => onConfirm(true)}
+              disabled={deleting}
+            >
+              <ShieldAlert size={14} />
+              <span>{deleting ? "Yetki bekleniyor..." : "Yönetici Yetkisiyle Sil"}</span>
+            </button>
+          ) : (
+            <button
+              className="btn btn-danger"
+              onClick={() => onConfirm(false)}
+              disabled={deleting}
+            >
+              <Trash2 size={14} />
+              <span>{deleting ? "Siliniyor..." : "Kalıcı Olarak Sil"}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
