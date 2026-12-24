@@ -669,10 +669,10 @@ async fn analyze_candidates(
     };
 
     // Token ekonomisi + hız:
-    // Yalnızca yerel kurallarla kesinleştirilemeyen belirsiz (İNCELE) öğelerden
-    // en büyük/etkili olanlar AI'a gönderilir (Faz 1 maks 50, Faz 2 maks 25 -> 1-2 hızlı istek!).
+    // Yalnızca belirsiz (İNCELE) öğeler 25'lik paralel paketlerle AI'a gönderilir
+    // (Faz 1 maks 75 -> 3 paralel istek, Faz 2 maks 25 -> 1 istek).
     let ai_item_cap = match phase {
-        AnalysisPhase::Phase1 => 50,
+        AnalysisPhase::Phase1 => 75,
         AnalysisPhase::Phase2 => 25,
     };
     let mut for_ai = split.for_ai;
@@ -688,7 +688,7 @@ async fn analyze_candidates(
         all_scored.push(merge_scored_item(cand, assess));
     }
 
-    let batch_size = 50usize;
+    let batch_size = 25usize;
     let chunks: Vec<Vec<CandidateItem>> = for_ai.chunks(batch_size).map(|c| c.to_vec()).collect();
     let total_batches = chunks.len() as u32;
 

@@ -1,7 +1,7 @@
 use serde_json::{json, Value};
 
 /// Gemini API Structured JSON Output şeması.
-/// Kısa ve kesin alanlar ile çıktı token tüketimini minimumda tutar.
+/// Tüm Gemini sürümleriyle (2.0, 2.5, 3.x) tam uyumlu yalın OpenAPI alt kümesi.
 pub fn response_json_schema() -> Value {
     json!({
         "type": "OBJECT",
@@ -16,11 +16,7 @@ pub fn response_json_schema() -> Value {
                             "type": "STRING",
                             "enum": ["GÜVENLİ", "İNCELE", "DOKUNMA"]
                         },
-                        "importance_score": {
-                            "type": "INTEGER",
-                            "minimum": 1,
-                            "maximum": 10
-                        },
+                        "importance_score": { "type": "INTEGER" },
                         "category": { "type": "STRING" },
                         "reason_tr": { "type": "STRING" },
                         "check_tip_tr": { "type": "STRING" }

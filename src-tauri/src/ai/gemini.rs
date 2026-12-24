@@ -36,6 +36,8 @@ struct GeminiContent {
 #[derive(Debug, Deserialize)]
 struct GeminiPart {
     text: Option<String>,
+    #[serde(default)]
+    thought: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -197,7 +199,8 @@ impl GeminiClient {
 
         let prompt = build_compact_batch_prompt(batch);
         let est_in = estimate_tokens(&prompt);
-        let max_output_tokens = ((batch.len() as u32) * 85).clamp(1024, 8192);
+        // Thinking token'ları da maxOutputTokens'a dahil olduğu için JSON'un kesilmesini önle
+        let max_output_tokens: u32 = 8192;
 
         // Hızlı yanıt için Faz 2'de thinking kapalı/düşük; Faz 1'de kullanıcının seçimi
         let effective_thinking = match (phase, thinking_level) {
@@ -247,20 +250,27 @@ impl GeminiClient {
                     let parsed: Result<GeminiApiResponse, _> = resp.json().await;
                     if let Ok(api_resp) = parsed {
                         if let Some(raw_text) = extract_response_text(&api_resp) {
-                            if let Ok(structured) =
-                                serde_json::from_str::<StructuredBatchOutput>(&raw_text)
-                            {
-                                stats.estimated_input_tokens += est_in;
-                                stats.estimated_output_tokens += estimate_tokens(&raw_text);
-                                return Ok(reconcile_batch(batch, structured.items, stats));
+                            let cleaned = strip_json_fences(&raw_text);
+                            match serde_json::from_str::<StructuredBatchOutput>(cleaned) {
+                                Ok(structured) if !structured.items.is_empty() => {
+                                    stats.estimated_input_tokens += est_in;
+                                    stats.estimated_output_tokens += estimate_tokens(cleaned);
+                                    return Ok(reconcile_batch(batch, structured.items, stats));
+                                }
+                                Ok(_) => {
+                                    eprintln!("[DiskRadar AI] Boş JSON items listesi döndü ({model})");
+                                }
+                                Err(e) => {
+                                    eprintln!("[DiskRadar AI] JSON ayrıştırma hatası ({model}): {e}");
+                                }
                             }
+                        } else {
+                            eprintln!("[DiskRadar AI] Yanıtta metin parçası bulunamadı ({model})");
                         }
                     }
                     break;
                 }
                 Ok(resp) if resp.status() == StatusCode::BAD_REQUEST && include_thinking => {
-                    // Model thinkingLevel alanını desteklemiyorsa (örn. Gemini 2.0/2.5)
-                    // thinkingConfig olmadan hemen tekrar dene
                     include_thinking = false;
                     continue;
                 }
@@ -281,10 +291,17 @@ impl GeminiClient {
                     sleep_cancellable(Duration::from_secs(wait_secs), cancel_flag).await?;
                     backoff_secs = (backoff_secs * 2).min(5);
                 }
-                Ok(_) => {
+                Ok(resp) => {
+                    let status = resp.status();
+                    let body = resp.text().await.unwrap_or_default();
+                    eprintln!(
+                        "[DiskRadar AI] API hatası ({model}, {status}): {}",
+                        body.chars().take(240).collect::<String>()
+                    );
                     break;
                 }
-                Err(_) => {
+                Err(e) => {
+                    eprintln!("[DiskRadar AI] Ağ hatası ({model}): {e}");
                     if attempt == MAX_RETRIES {
                         break;
                     }
@@ -304,17 +321,47 @@ impl GeminiClient {
     }
 }
 
+/// Thinking modellerinde `parts[0]` düşünme metni (`thought: true`) olabilir.
+/// Her zaman düşünme olmayan asıl JSON metin parçasını seçer.
 fn extract_response_text(resp: &GeminiApiResponse) -> Option<String> {
-    resp.candidates
+    let parts = resp
+        .candidates
         .as_ref()?
         .first()?
         .content
         .as_ref()?
         .parts
-        .as_ref()?
-        .first()?
-        .text
-        .clone()
+        .as_ref()?;
+
+    // 1) Öncelik: thought == false ve JSON nesnesi gibi görünen parça
+    if let Some(text) = parts
+        .iter()
+        .filter(|p| !p.thought)
+        .filter_map(|p| p.text.as_deref())
+        .find(|t| strip_json_fences(t).starts_with('{'))
+    {
+        return Some(text.to_string());
+    }
+
+    // 2) Fallback: thought == false olan son metin parçası
+    parts
+        .iter()
+        .rev()
+        .filter(|p| !p.thought)
+        .find_map(|p| p.text.clone())
+}
+
+fn strip_json_fences(raw: &str) -> &str {
+    let trimmed = raw.trim();
+    let without_start = trimmed
+        .strip_prefix("```json")
+        .or_else(|| trimmed.strip_prefix("```"))
+        .unwrap_or(trimmed)
+        .trim_start();
+    without_start
+        .strip_suffix("```")
+        .unwrap_or(without_start)
+        .trim()
 }
 
 fn reconcile_batch(
@@ -361,4 +408,32 @@ async fn sleep_cancellable(
         remaining = remaining.saturating_sub(chunk);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn skips_thought_part_and_extracts_json_payload() {
+        let resp = GeminiApiResponse {
+            candidates: Some(vec![GeminiCandidate {
+                content: Some(GeminiContent {
+                    parts: Some(vec![
+                        GeminiPart {
+                            text: Some("Let me analyze these files...".to_string()),
+                            thought: true,
+                        },
+                        GeminiPart {
+                            text: Some(r#"{"items":[]}"#.to_string()),
+                            thought: false,
+                        },
+                    ]),
+                }),
+            }]),
+        };
+
+        let extracted = extract_response_text(&resp).expect("json text");
+        assert_eq!(extracted, r#"{"items":[]}"#);
+    }
 }

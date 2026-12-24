@@ -230,14 +230,31 @@ pub fn score_locally(item: &CandidateItem) -> AiAssessment {
         };
     }
 
-    // Varsayılan temkinli değerlendirme
+    // Varsayılan sade ve anlaşılır açıklama (klasör bağlamıyla birlikte)
+    let parent_name = Path::new(&item.path)
+        .parent()
+        .and_then(|p| p.file_name())
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_default();
+
+    let reason = if item.item_type == CandidateType::FoldedDir {
+        format!(
+            "{} dosya içeren büyük klasör.",
+            item.file_count
+        )
+    } else if !parent_name.is_empty() {
+        format!("{parent_name} klasöründeki büyük dosya.")
+    } else {
+        "Yüksek yer kaplayan dosya.".to_string()
+    };
+
     AiAssessment {
         id: item.id,
         risk_level: RiskLevel::Incele,
         importance_score: 5,
-        category: "Bilinmeyen".to_string(),
-        reason_tr: "Yerel kurallarla kesin sınıflandırılamayan büyük öğe.".to_string(),
-        check_tip_tr: "Klasörde açarak içeriğini ve kullanım amacını kontrol edin.".to_string(),
+        category: "Diğer".to_string(),
+        reason_tr: reason,
+        check_tip_tr: String::new(),
         source: AnalysisSource::LocalFallback,
     }
 }
