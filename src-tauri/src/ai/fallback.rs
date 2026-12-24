@@ -4,10 +4,32 @@ use crate::folding::rules::{is_known_foldable_dir, is_suspicious_remnant_ext};
 use crate::models::{AiAssessment, AnalysisSource, CandidateItem, CandidateType, RiskLevel};
 
 /// Token Optimizasyonu (1. Katman):
-/// %100 kesin bilinen önbellek/build/temp klasörlerini tek bir AI token'ı harcamadan
-/// yerel olarak değerlendirir. Belirsiz öğeler `None` döner ve Gemini'ye gider.
+/// %100 kesin bilinen önbellek/build/temp klasörlerini ve kesin geçici/çökme dosyalarını
+/// tek bir AI token'ı harcamadan ve beklemeden yerel olarak değerlendirir.
 pub fn try_deterministic_preclassify(item: &CandidateItem) -> Option<AiAssessment> {
-    if item.item_type != CandidateType::FoldedDir {
+    if item.item_type == CandidateType::File {
+        let lower_path = item.path.to_ascii_lowercase().replace('\\', "/");
+        let ext = item
+            .top_extensions
+            .first()
+            .map(|s| s.split(':').next().unwrap_or("").to_ascii_lowercase())
+            .unwrap_or_default();
+
+        if matches!(ext.as_str(), "tmp" | "dmp" | "crdownload" | "part")
+            || lower_path.contains("/crashdumps/")
+            || lower_path.contains("/temp/")
+            || lower_path.contains("/tmp/")
+        {
+            return Some(AiAssessment {
+                id: item.id,
+                risk_level: RiskLevel::Guvenli,
+                importance_score: 1,
+                category: "Log / Geçici".to_string(),
+                reason_tr: "Geçici çalışma dosyası, yarım indirme veya çökme dökümü.".to_string(),
+                check_tip_tr: String::new(),
+                source: AnalysisSource::LocalPreclassified,
+            });
+        }
         return None;
     }
 

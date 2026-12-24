@@ -16,7 +16,7 @@ use crate::models::{
 };
 
 const GEMINI_API_BASE: &str = "https://generativelanguage.googleapis.com/v1beta/models";
-const MAX_RETRIES: u32 = 4;
+const MAX_RETRIES: u32 = 2;
 
 #[derive(Debug, Deserialize)]
 struct GeminiApiResponse {
@@ -66,6 +66,7 @@ struct GeminiModelRaw {
     supported_generation_methods: Option<Vec<String>>,
 }
 
+#[derive(Clone)]
 pub struct GeminiClient {
     http: reqwest::Client,
 }
@@ -73,7 +74,7 @@ pub struct GeminiClient {
 impl GeminiClient {
     pub fn new() -> Result<Self, AppError> {
         let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(60))
+            .timeout(Duration::from_secs(28))
             .build()
             .map_err(|e| AppError::Ai(format!("HTTP istemcisi başlatılamadı: {e}")))?;
         Ok(Self { http })
@@ -196,12 +197,11 @@ impl GeminiClient {
 
         let prompt = build_compact_batch_prompt(batch);
         let est_in = estimate_tokens(&prompt);
-        let max_output_tokens = ((batch.len() as u32) * 95).clamp(512, 4096);
+        let max_output_tokens = ((batch.len() as u32) * 85).clamp(1024, 8192);
 
-        // Faz 2 toplu taramalarda düşünme kotasını daha tasarruflu kullan
+        // Hızlı yanıt için Faz 2'de thinking kapalı/düşük; Faz 1'de kullanıcının seçimi
         let effective_thinking = match (phase, thinking_level) {
-            (AnalysisPhase::Phase2, "high") => "medium",
-            (AnalysisPhase::Phase2, "medium") => "low",
+            (AnalysisPhase::Phase2, _) => "low",
             (_, lvl) => lvl,
         };
 
@@ -224,7 +224,7 @@ impl GeminiClient {
         });
 
         let url = format!("{GEMINI_API_BASE}/{model}:generateContent");
-        let mut backoff_secs = 2u64;
+        let mut backoff_secs = 1u64;
 
         for attempt in 0..=MAX_RETRIES {
             if cancel_flag.load(Ordering::Relaxed) {
@@ -269,9 +269,9 @@ impl GeminiClient {
                         .and_then(|h| h.to_str().ok())
                         .and_then(|s| s.parse::<u64>().ok())
                         .unwrap_or(backoff_secs)
-                        .min(30);
+                        .min(6);
                     sleep_cancellable(Duration::from_secs(wait_secs), cancel_flag).await?;
-                    backoff_secs = (backoff_secs * 2).min(24);
+                    backoff_secs = (backoff_secs * 2).min(5);
                 }
                 Ok(_) => {
                     // 400 / 401 / 403 gibi kalıcı istemci hatalarında yerel yedeğe düş
@@ -282,7 +282,7 @@ impl GeminiClient {
                         break;
                     }
                     sleep_cancellable(Duration::from_secs(backoff_secs), cancel_flag).await?;
-                    backoff_secs = (backoff_secs * 2).min(16);
+                    backoff_secs = (backoff_secs * 2).min(4);
                 }
             }
         }

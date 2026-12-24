@@ -2,10 +2,11 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
+use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
 
 use crate::ai::fallback::score_locally;
 use crate::ai::gemini::GeminiClient;
@@ -666,33 +667,94 @@ async fn analyze_candidates(
     } else {
         None
     };
-    let batch_size = settings.batch_size.clamp(10, 35);
-    let chunks: Vec<Vec<CandidateItem>> = split
-        .for_ai
-        .chunks(batch_size)
-        .map(|c| c.to_vec())
-        .collect();
+
+    // Hızlı yanıt için AI'a en yüksek etkili üst öğeleri büyük paketlerle (60'lık) ve
+    // en fazla 3 eşzamanlı istekle gönder; kalan ikincil öğeler anında yerel puanlanır.
+    let ai_item_cap = match phase {
+        AnalysisPhase::Phase1 => 120,
+        AnalysisPhase::Phase2 => 60,
+    };
+    let mut for_ai = split.for_ai;
+    let overflow: Vec<CandidateItem> = if for_ai.len() > ai_item_cap {
+        for_ai.split_off(ai_item_cap)
+    } else {
+        Vec::new()
+    };
+
+    for cand in &overflow {
+        stats.items_fallback += 1;
+        let assess = score_locally(cand);
+        all_scored.push(merge_scored_item(cand, assess));
+    }
+
+    let batch_size = 60usize;
+    let chunks: Vec<Vec<CandidateItem>> = for_ai.chunks(batch_size).map(|c| c.to_vec()).collect();
     let total_batches = chunks.len() as u32;
 
     match api_key {
         Some(key) => {
             let client = GeminiClient::new()?;
-            for (idx, chunk) in chunks.iter().enumerate() {
+            let key_arc = Arc::new(key.as_str().to_string());
+            let model_arc = Arc::new(settings.model.clone());
+            let thinking_arc = Arc::new(settings.thinking_level.clone());
+            let sem = Arc::new(Semaphore::new(3));
+            let mut join_set = JoinSet::new();
+
+            for (idx, chunk) in chunks.into_iter().enumerate() {
+                let client_c = client.clone();
+                let key_c = Arc::clone(&key_arc);
+                let model_c = Arc::clone(&model_arc);
+                let thinking_c = Arc::clone(&thinking_arc);
+                let cancel_c = Arc::clone(cancel_flag);
+                let sem_c = Arc::clone(&sem);
+
+                join_set.spawn(async move {
+                    let _permit = sem_c
+                        .acquire_owned()
+                        .await
+                        .map_err(|_| AppError::Cancelled)?;
+                    let mut local_stats = TokenStats::default();
+                    let assessments = client_c
+                        .analyze_batch(
+                            &key_c,
+                            &model_c,
+                            &thinking_c,
+                            phase,
+                            &chunk,
+                            &cancel_c,
+                            &mut local_stats,
+                        )
+                        .await?;
+                    Ok::<(usize, Vec<CandidateItem>, Vec<crate::models::AiAssessment>, TokenStats), AppError>((
+                        idx,
+                        chunk,
+                        assessments,
+                        local_stats,
+                    ))
+                });
+            }
+
+            let mut completed_batches = 0u32;
+            while let Some(joined) = join_set.join_next().await {
                 if cancel_flag.load(Ordering::Relaxed) {
+                    join_set.abort_all();
                     return Err(AppError::Cancelled);
                 }
 
-                let assessments = client
-                    .analyze_batch(
-                        key.as_str(),
-                        &settings.model,
-                        &settings.thinking_level,
-                        phase,
-                        chunk,
-                        cancel_flag,
-                        &mut stats,
-                    )
-                    .await?;
+                let (_idx, chunk, assessments, local_stats) = match joined {
+                    Ok(Ok(res)) => res,
+                    Ok(Err(AppError::Cancelled)) => {
+                        join_set.abort_all();
+                        return Err(AppError::Cancelled);
+                    }
+                    Ok(Err(e)) => return Err(e),
+                    Err(e) => return Err(AppError::Ai(format!("Paralel AI görev hatası: {e}"))),
+                };
+
+                stats.estimated_input_tokens += local_stats.estimated_input_tokens;
+                stats.estimated_output_tokens += local_stats.estimated_output_tokens;
+                stats.items_sent_to_ai += local_stats.items_sent_to_ai;
+                stats.items_fallback += local_stats.items_fallback;
 
                 let mut batch_scored = Vec::with_capacity(chunk.len());
                 {
@@ -705,28 +767,23 @@ async fn analyze_candidates(
                     }
                 }
 
+                completed_batches += 1;
                 all_scored.extend(batch_scored.iter().cloned());
                 let _ = app.emit(
                     "analysis://batch",
                     AnalysisBatchEvent {
                         phase,
-                        batch_index: (idx + 1) as u32,
+                        batch_index: completed_batches,
                         total_batches,
                         items: batch_scored,
                         token_stats: stats.clone(),
                     },
                 );
-
-                // Proaktif RPM hız dengeleme (429 yemeden önce kısa nefes aralığı)
-                if idx + 1 < chunks.len() {
-                    tokio::time::sleep(Duration::from_millis(750)).await;
-                }
             }
         }
         None => {
-            // API anahtarı girilmemişse yerel yedek puanlama
-            let mut batch_scored = Vec::with_capacity(split.for_ai.len());
-            for cand in &split.for_ai {
+            let mut batch_scored = Vec::with_capacity(for_ai.len());
+            for cand in &for_ai {
                 stats.items_fallback += 1;
                 let assess = score_locally(cand);
                 batch_scored.push(merge_scored_item(cand, assess));
