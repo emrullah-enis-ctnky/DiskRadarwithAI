@@ -205,7 +205,11 @@ pub fn is_hard_blocked_str(raw: &str) -> Option<BlockReason> {
 /// Sanal veya sahte dosya sistemlerini disk bölümü listesinden elemek için kullanılır.
 pub fn is_virtual_filesystem(fs_type: &str, mount_point: &str) -> bool {
     let fs_lower = fs_type.trim().to_ascii_lowercase();
-    if VIRTUAL_FILESYSTEMS.contains(&fs_lower.as_str()) {
+    if VIRTUAL_FILESYSTEMS.contains(&fs_lower.as_str())
+        || fs_lower.contains("appimage")
+        || fs_lower.starts_with("fuse.portal")
+        || fs_lower.starts_with("fuse.gvfs")
+    {
         return true;
     }
 
@@ -217,6 +221,11 @@ pub fn is_virtual_filesystem(fs_type: &str, mount_point: &str) -> bool {
         || mp.starts_with("/sys")
         || mp.starts_with("/dev")
         || mp.starts_with("/boot")
+        || mp.starts_with("/tmp/.mount_")
+        || matches!(
+            mp.as_str(),
+            "/srv" | "/root" | "/var/cache" | "/var/tmp" | "/var/log"
+        )
 }
 
 fn strip_windows_drive_prefix(lower_path: &str) -> Option<&str> {

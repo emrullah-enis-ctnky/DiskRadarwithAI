@@ -28,19 +28,20 @@ export function DiskSelector({
       <section className="home-card">
         <div
           style={{
+            flexShrink: 0,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             textAlign: "center",
-            gap: "10px",
-            marginBottom: "24px",
+            gap: "8px",
+            marginBottom: "20px",
           }}
         >
           <span
             style={{
-              width: 52,
-              height: 52,
-              borderRadius: 16,
+              width: 48,
+              height: 48,
+              borderRadius: 15,
               background: "var(--accent-soft)",
               color: "var(--accent)",
               display: "inline-flex",
@@ -48,9 +49,9 @@ export function DiskSelector({
               justifyContent: "center",
             }}
           >
-            <Radar size={26} />
+            <Radar size={24} />
           </span>
-          <h1 style={{ fontSize: "23px", fontWeight: 700, letterSpacing: "-0.025em" }}>
+          <h1 style={{ fontSize: "22px", fontWeight: 700, letterSpacing: "-0.025em" }}>
             Hangi diski analiz edelim?
           </h1>
           <p style={{ color: "var(--text-secondary)", fontSize: "13px", maxWidth: "440px" }}>
@@ -58,82 +59,116 @@ export function DiskSelector({
           </p>
         </div>
 
-        <div
-          className="disk-grid"
-          style={{
-            marginTop: 0,
-            justifyContent: "center",
-            gridTemplateColumns:
-              disks.length === 1
-                ? "minmax(280px, 380px)"
-                : "repeat(auto-fit, minmax(240px, 1fr))",
-          }}
-        >
-          {disks.map((disk) => {
-            const isSelected = selectedPath === disk.mountPoint;
-            const barColor =
-              disk.usagePercent >= 85
-                ? "var(--red)"
-                : disk.usagePercent >= 70
-                  ? "var(--amber)"
-                  : "var(--accent)";
+        <div className="scroll-pane" style={{ paddingBottom: "4px" }}>
+          <div
+            className="disk-grid"
+            style={{
+              marginTop: 0,
+              justifyContent: "center",
+              gridTemplateColumns:
+                disks.length === 1
+                  ? "minmax(260px, 380px)"
+                  : "repeat(auto-fit, minmax(230px, 1fr))",
+            }}
+          >
+            {disks.map((disk) => {
+              const isSelected = selectedPath === disk.mountPoint;
+              const barColor =
+                disk.usagePercent >= 85
+                  ? "var(--red)"
+                  : disk.usagePercent >= 70
+                    ? "var(--amber)"
+                    : "var(--accent)";
 
-            return (
-              <button
-                key={disk.mountPoint}
-                className={`disk-card ${isSelected ? "selected" : ""}`}
-                onClick={() => onSelectPath(disk.mountPoint)}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: "8px",
-                  }}
+              return (
+                <button
+                  key={disk.mountPoint}
+                  className={`disk-card ${isSelected ? "selected" : ""}`}
+                  onClick={() => onSelectPath(disk.mountPoint)}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <HardDrive size={17} color="var(--text-secondary)" />
-                    <strong style={{ fontSize: "14px" }}>{disk.mountPoint}</strong>
-                  </div>
-                  <span className="chip mono" style={{ padding: "2px 8px", fontSize: "11px" }}>
-                    {disk.fileSystem || disk.kind}
-                  </span>
-                </div>
-
-                <div className="progress-track">
                   <div
-                    className="progress-fill"
                     style={{
-                      width: `${Math.min(100, disk.usagePercent)}%`,
-                      background: barColor,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: "8px",
+                      minWidth: 0,
                     }}
-                  />
-                </div>
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        minWidth: 0,
+                        flex: 1,
+                      }}
+                    >
+                      <HardDrive size={16} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
+                      <strong
+                        style={{
+                          fontSize: "14px",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                        title={disk.mountPoint}
+                      >
+                        {disk.mountPoint}
+                      </strong>
+                    </div>
+                    <span
+                      className="chip mono"
+                      style={{
+                        padding: "2px 8px",
+                        fontSize: "11px",
+                        maxWidth: "90px",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        flexShrink: 0,
+                      }}
+                      title={disk.fileSystem || disk.kind}
+                    >
+                      {disk.fileSystem || disk.kind}
+                    </span>
+                  </div>
 
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    fontSize: "12px",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  <span>
-                    {formatBytes(disk.usedBytes)} / {formatBytes(disk.totalBytes)}
-                  </span>
-                  <strong style={{ color: barColor }}>
-                    %{disk.usagePercent.toFixed(0)}
-                  </strong>
-                </div>
-              </button>
-            );
-          })}
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${Math.min(100, disk.usagePercent)}%`,
+                        background: barColor,
+                      }}
+                    />
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: "12px",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    <span>
+                      {formatBytes(disk.usedBytes)} / {formatBytes(disk.totalBytes)}
+                    </span>
+                    <strong style={{ color: barColor }}>
+                      %{disk.usagePercent.toFixed(0)}
+                    </strong>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div
           style={{
-            marginTop: "22px",
+            flexShrink: 0,
+            marginTop: "18px",
             display: "flex",
             gap: "8px",
             flexWrap: "wrap",
@@ -143,7 +178,7 @@ export function DiskSelector({
         >
           <input
             className="input mono"
-            style={{ flex: 1, minWidth: "220px" }}
+            style={{ flex: 1, minWidth: "200px" }}
             value={selectedPath}
             onChange={(e) => onSelectPath(e.target.value)}
             placeholder="Disk veya klasör yolu..."
@@ -161,11 +196,11 @@ export function DiskSelector({
             <RefreshCw size={14} />
           </button>
           <button
-            className="btn btn-primary"
+            className="btn btn-primary btn-cta"
             onClick={onStartScan}
             disabled={!selectedPath.trim()}
           >
-            <Play size={14} />
+            <Play size={15} />
             <span>Taramayı Başlat</span>
           </button>
         </div>
@@ -173,7 +208,13 @@ export function DiskSelector({
         {validationError && (
           <div
             className="alert-error"
-            style={{ marginTop: "14px", display: "flex", gap: "8px", alignItems: "center" }}
+            style={{
+              flexShrink: 0,
+              marginTop: "12px",
+              display: "flex",
+              gap: "8px",
+              alignItems: "center",
+            }}
           >
             <ShieldAlert size={16} />
             <span>{validationError}</span>

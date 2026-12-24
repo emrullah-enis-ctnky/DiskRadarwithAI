@@ -101,16 +101,20 @@ input[type="checkbox"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow-y: auto;
-  padding: 12px 0;
+  overflow: hidden;
+  padding: 6px 0;
 }
 
 .home-card {
-  width: min(100%, 920px);
+  width: min(100%, 960px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
-  padding: clamp(20px, 3vw, 32px);
+  padding: clamp(18px, 2.5vw, 28px);
   box-shadow: var(--shadow-md);
 }
 
@@ -242,9 +246,11 @@ input[type="checkbox"] {
   background: var(--bg-elevated);
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 18px;
+  padding: 16px;
   cursor: pointer;
   text-align: left;
+  min-width: 0;
+  overflow: hidden;
   transition: border-color 0.15s, background-color 0.15s, transform 0.12s;
 }
 
