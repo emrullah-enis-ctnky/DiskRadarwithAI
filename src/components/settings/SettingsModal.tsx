@@ -77,11 +77,57 @@ export function SettingsModal({
     settings.historyMaxItems ?? 10,
   );
 
-  const [saving, setSaving] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [savedBadge, setSavedBadge] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Kayıtlı API anahtarı zaten varsa modelleri otomatik çekip bölümü akıcı aç
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  const persist = async (overrides?: {
+    apiKey?: string | null;
+    clearApiKey?: boolean;
+    model?: string;
+    thinkingLevel?: string;
+    depth?: ScanDepth;
+    historyMaxItems?: number;
+  }) => {
+    const nextDepth = overrides?.depth ?? depth;
+    const preset = DEPTH_PRESETS[nextDepth];
+    const nextModel = overrides?.model ?? model;
+    const nextThinking = overrides?.thinkingLevel ?? thinkingLevel;
+    const nextHistory = Math.max(
+      1,
+      Math.min(50, Number(overrides?.historyMaxItems ?? historyMaxItems) || 10),
+    );
+
+    setErrorMsg(null);
+    try {
+      await onSave({
+        apiKey: overrides?.apiKey ?? null,
+        clearApiKey: overrides?.clearApiKey ?? false,
+        model: nextModel,
+        thinkingLevel: nextThinking,
+        tokenSaverLocalPreclassify: true,
+        phase1MinFileMb: preset.phase1MinFileMb,
+        phase1MinDirMb: preset.phase1MinDirMb,
+        phase2MinAgeDays: preset.phase2MinAgeDays,
+        duplicateMinMb: preset.duplicateMinMb,
+        batchSize: settings.batchSize,
+        historyMaxItems: nextHistory,
+      });
+      setSavedBadge(true);
+      setTimeout(() => setSavedBadge(false), 1500);
+    } catch (err) {
+      setErrorMsg(String(err));
+    }
+  };
+
+  // Kayıtlı API anahtarı varsa modelleri otomatik çekip bölümü akıcı aç
   useEffect(() => {
     if (!settings.hasApiKey) return;
     let active = true;
@@ -108,16 +154,24 @@ export function SettingsModal({
 
   const handleVerify = async () => {
     setErrorMsg(null);
-    setStatusMsg(null);
     setVerifying(true);
+    const trimmedKey = apiKeyInput.trim();
     try {
-      const res = await onVerifyKey(apiKeyInput.trim() || null);
+      const res = await onVerifyKey(trimmedKey || null);
       setModels(res.models);
       setVerified(true);
+
+      let nextModel = model;
       if (!res.models.some((m) => m.id === model) && res.models.length > 0) {
-        setModel(res.models[0].id);
+        nextModel = res.models[0].id;
+        setModel(nextModel);
       }
-      setStatusMsg(res.message);
+
+      // Doğrulama başarılıysa yeni anahtarı ve modeli anında şifreleyip kaydet
+      if (trimmedKey) {
+        await persist({ apiKey: trimmedKey, model: nextModel });
+        setApiKeyInput("");
+      }
     } catch (err) {
       setVerified(false);
       setModels([]);
@@ -127,39 +181,11 @@ export function SettingsModal({
     }
   };
 
-  const handleSave = async (clearKey = false) => {
-    setSaving(true);
-    setErrorMsg(null);
-    setStatusMsg(null);
-    const preset = DEPTH_PRESETS[depth];
-    try {
-      await onSave({
-        apiKey: clearKey ? null : apiKeyInput.trim() || null,
-        clearApiKey: clearKey,
-        model,
-        thinkingLevel,
-        tokenSaverLocalPreclassify: true,
-        phase1MinFileMb: preset.phase1MinFileMb,
-        phase1MinDirMb: preset.phase1MinDirMb,
-        phase2MinAgeDays: preset.phase2MinAgeDays,
-        duplicateMinMb: preset.duplicateMinMb,
-        batchSize: settings.batchSize,
-        historyMaxItems: Math.max(1, Math.min(50, Number(historyMaxItems) || 10)),
-      });
-      if (clearKey) {
-        setApiKeyInput("");
-        setVerified(false);
-        setModels([]);
-        setStatusMsg("API anahtarı kaldırıldı.");
-      } else {
-        setApiKeyInput("");
-        setStatusMsg("Ayarlar kaydedildi.");
-      }
-    } catch (err) {
-      setErrorMsg(String(err));
-    } finally {
-      setSaving(false);
-    }
+  const handleClearKey = async () => {
+    setApiKeyInput("");
+    setVerified(false);
+    setModels([]);
+    await persist({ clearApiKey: true });
   };
 
   const canVerify = Boolean(apiKeyInput.trim() || settings.hasApiKey);
@@ -168,7 +194,7 @@ export function SettingsModal({
     <div className="modal-backdrop" onClick={onClose}>
       <div
         className="modal-card"
-        style={{ maxWidth: "480px" }}
+        style={{ maxWidth: "470px" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -181,6 +207,21 @@ export function SettingsModal({
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <KeyRound size={17} color="var(--accent)" />
             <h2 style={{ fontSize: "17px", fontWeight: 700 }}>Ayarlar</h2>
+            {savedBadge && (
+              <span
+                className="chip"
+                style={{
+                  fontSize: "11px",
+                  padding: "2px 8px",
+                  color: "var(--green)",
+                  borderColor: "var(--green-border)",
+                  background: "var(--green-soft)",
+                }}
+              >
+                <Check size={11} />
+                <span>Kaydedildi</span>
+              </span>
+            )}
           </div>
           <button className="btn btn-icon" onClick={onClose} aria-label="Kapat">
             <X size={15} />
@@ -202,6 +243,11 @@ export function SettingsModal({
                   setVerified(false);
                 }
               }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && canVerify && !verifying) {
+                  void handleVerify();
+                }
+              }}
               placeholder={
                 settings.hasApiKey
                   ? `Kayıtlı (${settings.apiKeyPreview})`
@@ -209,14 +255,14 @@ export function SettingsModal({
               }
             />
             <button
-              className="btn"
+              className="btn btn-primary"
               onClick={() => void handleVerify()}
               disabled={!canVerify || verifying}
             >
               {verifying ? (
                 <Loader2 size={14} className="spin" />
               ) : verified ? (
-                <Check size={14} color="var(--green)" />
+                <Check size={14} />
               ) : null}
               <span>{verifying ? "Kontrol..." : "Doğrula"}</span>
             </button>
@@ -224,8 +270,7 @@ export function SettingsModal({
               <button
                 className="btn btn-icon btn-danger"
                 title="Anahtarı Sil"
-                onClick={() => void handleSave(true)}
-                disabled={saving}
+                onClick={() => void handleClearKey()}
               >
                 <Trash2 size={14} />
               </button>
@@ -242,7 +287,11 @@ export function SettingsModal({
                 <select
                   className="select"
                   value={model}
-                  onChange={(e) => setModel(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setModel(next);
+                    void persist({ model: next });
+                  }}
                 >
                   {models.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -257,7 +306,11 @@ export function SettingsModal({
                 <select
                   className="select"
                   value={thinkingLevel}
-                  onChange={(e) => setThinkingLevel(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setThinkingLevel(next);
+                    void persist({ thinkingLevel: next });
+                  }}
                 >
                   <option value="low">Düşük</option>
                   <option value="medium">Orta (Önerilen)</option>
@@ -269,16 +322,22 @@ export function SettingsModal({
           </div>
         </div>
 
-        {/* Tarama Derinliği (3 kolay seçenek) */}
+        {/* Tarama Derinliği */}
         <div className="field-group">
           <label className="field-label">Tarama Derinliği</label>
-          <div className="segmented" style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}>
+          <div
+            className="segmented"
+            style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}
+          >
             {(["fast", "standard", "deep"] as ScanDepth[]).map((key) => (
               <button
                 key={key}
                 type="button"
                 className={`tab-btn ${depth === key ? "active" : ""}`}
-                onClick={() => setDepth(key)}
+                onClick={() => {
+                  setDepth(key);
+                  void persist({ depth: key });
+                }}
               >
                 {DEPTH_PRESETS[key].label}
               </button>
@@ -308,25 +367,15 @@ export function SettingsModal({
             min={1}
             max={50}
             value={historyMaxItems}
-            onChange={(e) => setHistoryMaxItems(Number(e.target.value))}
+            onChange={(e) => {
+              const val = Math.max(1, Math.min(50, Number(e.target.value) || 1));
+              setHistoryMaxItems(val);
+              void persist({ historyMaxItems: val });
+            }}
           />
         </div>
 
         {errorMsg && <div className="alert-error">{errorMsg}</div>}
-        {statusMsg && <div className="alert-success">{statusMsg}</div>}
-
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "4px" }}>
-          <button className="btn" onClick={onClose}>
-            Kapat
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={() => void handleSave(false)}
-            disabled={saving}
-          >
-            {saving ? "Kaydediliyor..." : "Kaydet"}
-          </button>
-        </div>
       </div>
     </div>
   );
