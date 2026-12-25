@@ -123,6 +123,8 @@ jobs:
             > **macOS Experimental Notice:** macOS `.dmg` builds are compiled automatically via GitHub Actions and **have not been tested on a physical Mac** yet (the developer does not own a Mac). Feedback and issue reports from macOS users are very welcome!
             > Since the app is unsigned, macOS Gatekeeper may block the first launch; run `xattr -cr "/Applications/DiskRadar AI.app"` (or use *System Settings → Privacy & Security → Open Anyway*).
             >
+            > **Code Signing:** Free code signing for Windows builds is provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+            >
             > **Windows SmartScreen Note:** Since the app is not yet code-signed, Windows may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway** to proceed.
 
             ---
@@ -153,6 +155,8 @@ jobs:
             > **macOS Deneysel Sürüm Notu:** macOS `.dmg` paketleri GitHub Actions üzerinde otomatik derlenmektedir ancak **geliştiricinin macOS cihazı bulunmadığı için fiziksel bir Mac üzerinde test edilmemiştir**. macOS kullanıcılarından gelecek geri bildirim ve hata bildirimleri çok değerlidir.
             > Uygulama Apple imzalı olmadığı için ilk açılışta Gatekeeper uyarısı çıkarsa `xattr -cr "/Applications/DiskRadar AI.app"` komutunu çalıştırabilir (veya *Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç* seçeneğini kullanabilirsiniz).
             >
+            > **Kod İmzalama:** Windows derlemeleri için ücretsiz kod imzalama [SignPath.io](https://signpath.io/), sertifika ise [SignPath Foundation](https://signpath.org/) tarafından sağlanmaktadır.
+            >
             > **Windows SmartScreen Notu:** Uygulama henüz kod imzalama sertifikasına sahip olmadığı için ilk açılışta *"Windows bilgisayarınızı korudu"* uyarısı görünebilir. **Ek bilgi → Yine de çalıştır** seçeneğiyle devam edebilirsiniz.
 
             ---
@@ -182,6 +186,8 @@ jobs:
 
             > **Hinweis zu macOS (Experimentell):** Die macOS-`.dmg`-Pakete werden automatisch über GitHub Actions erstellt, wurden jedoch **noch nicht auf einem physischen Mac getestet** (der Entwickler besitzt kein macOS-Gerät). Feedback und Fehlerberichte von macOS-Nutzern sind sehr willkommen!
             > Da die App nicht Apple-signiert ist, kann Gatekeeper den ersten Start blockieren; führen Sie `xattr -cr "/Applications/DiskRadar AI.app"` aus (oder nutzen Sie *Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen*).
+            >
+            > **Code-Signierung:** Kostenlose Code-Signierung für Windows-Builds bereitgestellt von [SignPath.io](https://signpath.io/), Zertifikat von der [SignPath Foundation](https://signpath.org/).
             >
             > **Windows-SmartScreen-Hinweis:** Da die Anwendung noch nicht code-signiert ist, kann Windows beim ersten Start *„Der Computer wurde durch Windows geschützt“* anzeigen. Über **Weitere Informationen → Trotzdem ausführen** lässt sich die App normal starten.
           releaseDraft: true

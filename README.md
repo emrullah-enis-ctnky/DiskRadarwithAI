@@ -156,6 +156,10 @@ The project is currently in its architectural design and v1.0 preparation stage.
   - **macOS:** Xcode Command Line Tools (`xcode-select --install`) *(Note: macOS `.dmg` builds are produced via CI and not yet tested on physical hardware)*
 - **Gemini API Key (Encrypted `.env`):** Stored encrypted in `.env` (see `.env.example`; optional — works offline via the local fallback scorer)
 
+### Code Signing & Privacy
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). See [SECURITY.md](./SECURITY.md) and [PRIVACY.md](./PRIVACY.md) for details.
+
 ### License
 
 Licensed under the **MIT License**. See [LICENSE](./LICENSE) for details.
@@ -307,6 +311,10 @@ Proje şu anda mimari tasarım ve v1.0 geliştirme hazırlığı aşamasındadı
   - **macOS:** Xcode Command Line Tools (`xcode-select --install`) *(Not: macOS `.dmg` paketleri CI üzerinden derlenir, fiziksel Mac cihazda test edilmemiştir)*
 - **Gemini API Anahtarı (Şifreli `.env`):** `.env` dosyasında şifreli tutulur (bkz. `.env.example`; isteğe bağlı — anahtar olmadan da yerel yedek puanlama ile çevrimdışı analiz yapılabilir)
 
+### Kod İmzalama ve Gizlilik
+
+Ücretsiz kod imzalama [SignPath.io](https://signpath.io/), sertifika ise [SignPath Foundation](https://signpath.org/) tarafından sağlanmaktadır. Ayrıntılar için [SECURITY.md](./SECURITY.md) ve [PRIVACY.md](./PRIVACY.md) dosyalarına bakın.
+
 ### Lisans
 
 Bu proje **MIT Lisansı** altında lisanslanmıştır. Ayrıntılar için [LICENSE](./LICENSE) dosyasına bakın.
@@ -457,6 +465,10 @@ Das Projekt befindet sich derzeit in der Architektur- und v1.0-Vorbereitungsphas
   - **Windows:** Visual Studio C++ Build Tools und WebView2 (unter Windows 10/11 vorinstalliert)
   - **macOS:** Xcode Command Line Tools (`xcode-select --install`) *(Hinweis: macOS-`.dmg`-Pakete werden per CI erstellt und sind noch nicht auf physischer Hardware getestet)*
 - **Gemini-API-Schlüssel (Verschlüsselte `.env`):** Verschlüsselt in `.env` hinterlegt (siehe `.env.example`; optional – funktioniert über die lokale Ausweichbewertung auch offline)
+
+### Code-Signierung & Datenschutz
+
+Kostenlose Code-Signierung bereitgestellt von [SignPath.io](https://signpath.io/), Zertifikat von der [SignPath Foundation](https://signpath.org/). Details siehe [SECURITY.md](./SECURITY.md) und [PRIVACY.md](./PRIVACY.md).
 
 ### Lizenz
 
