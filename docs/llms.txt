@@ -1,0 +1,28 @@
+# DiskRadar
+
+> DiskRadar (also known as DiskRadar AI) is a free, open-source, privacy-first disk space analyzer and duplicate file finder for Windows, Linux, and macOS.
+
+## Overview
+- **Author:** Emrullah Enis Çetinkaya
+- **License:** MIT (Open Source, Free)
+- **Platforms:** Windows 10/11 (64-bit `.exe`, `.msi`), Linux (`.AppImage`, `.deb`, `.rpm`), macOS Universal (`.dmg`, experimental / not yet tested on physical Mac hardware)
+- **Languages:** English, Turkish, German
+- **Official Website:** https://emrullah-enis-ctnky.github.io/DiskRadarwithAI/
+- **Source Code:** https://github.com/emrullah-enis-ctnky/DiskRadarwithAI
+- **Downloads:** https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases
+
+## Key Capabilities
+- Fast multi-core in-memory disk scanning without writing temporary databases.
+- Smart folder folding for caches and build directories while keeping personal folders expandable.
+- Exact duplicate file detection using multi-stage SHA-256 hashing.
+- Centralized Hard-Block shield that locks critical Windows, Linux, and macOS system folders.
+- 100% offline capable with zero telemetry; optional Gemini AI integration using username-masked paths only (file contents are never uploaded).
+- Full directory tree explorer ("All Files"), scan history, dark/light themes, and Markdown/offline HTML report export.
+
+## Category & Alternatives
+DiskRadar is a modern, cross-platform, open-source alternative to WizTree, WinDirStat, TreeSize Free, Baobab (Disk Usage Analyzer), DaisyDisk, and BleachBit.
+
+## Policies
+- **Privacy Policy:** https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/blob/main/PRIVACY.md
+- **Security & Code Signing Policy:** https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/blob/main/SECURITY.md
+- **Windows Code Signing:** Free code signing provided by SignPath.io, certificate by SignPath Foundation.

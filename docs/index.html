@@ -3,9 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DiskRadar — Free Up Space Safely</title>
-  <meta name="description" content="See what's filling up your drive and clean it safely in seconds. Free & open source for Windows, Linux, and macOS." />
+  <title>DiskRadar — Free Disk Space Analyzer &amp; Duplicate Finder</title>
+  <meta name="description" content="DiskRadar is a free, open-source, privacy-first disk space analyzer and duplicate file finder for Windows, Linux, and macOS. Clean safely in seconds." />
+  <meta name="keywords" content="DiskRadar, disk space analyzer, disk cleaner, duplicate file finder, free WizTree alternative, WinDirStat alternative, Linux disk analyzer, Windows disk cleaner, macOS disk analyzer, open source" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="author" content="Emrullah Enis Çetinkaya" />
+  <link rel="canonical" href="https://emrullah-enis-ctnky.github.io/DiskRadarwithAI/" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://emrullah-enis-ctnky.github.io/DiskRadarwithAI/llms.txt" />
 
   <!-- Open Graph / LinkedIn / WhatsApp / Discord Preview -->
   <meta property="og:type" content="website" />
@@ -26,6 +30,85 @@
   <meta name="twitter:image" content="https://emrullah-enis-ctnky.github.io/DiskRadarwithAI/og-preview.png" />
 
   <link rel="icon" type="image/png" href="./diskradar-icon.png" />
+
+  <!-- Structured Data for Google & AI Search Engines (SoftwareApplication + FAQPage) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "DiskRadar",
+        "alternateName": "DiskRadar AI",
+        "description": "Free, open-source, privacy-first disk space analyzer and duplicate file finder for Windows, Linux, and macOS with optional AI explanations.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows 10, Windows 11, Linux, macOS",
+        "url": "https://emrullah-enis-ctnky.github.io/DiskRadarwithAI/",
+        "downloadUrl": "https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest",
+        "softwareVersion": "0.1.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "image": "https://emrullah-enis-ctnky.github.io/DiskRadarwithAI/og-preview.png",
+        "inLanguage": ["en", "tr", "de"],
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Emrullah Enis Çetinkaya",
+          "url": "https://github.com/emrullah-enis-ctnky"
+        },
+        "featureList": [
+          "Fast multi-core disk space scanning",
+          "Exact duplicate file finder",
+          "System folder protection shield",
+          "Zero telemetry and local-only operation",
+          "Optional Gemini AI file explanations",
+          "Windows, Linux, and macOS support"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is DiskRadar free and open source?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. DiskRadar is completely free and open source under the MIT License, with no ads, subscriptions, or accounts required."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does DiskRadar collect data or upload my files?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. DiskRadar collects zero telemetry and never uploads file contents. It works fully offline, and if you optionally enable Gemini AI with your own key, only username-masked paths and sizes are sent."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which operating systems does DiskRadar support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "DiskRadar provides native installers for Windows 10/11 (.exe and .msi), Linux (AppImage, .deb, .rpm), and an experimental Universal macOS (.dmg) package for Apple Silicon and Intel."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is DiskRadar different from WizTree or WinDirStat?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "DiskRadar is cross-platform (Windows, Linux, and macOS), combines fast disk scanning with built-in exact duplicate detection, locks critical OS folders automatically, and can explain unfamiliar files in plain language."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
       --radius-sm: 10px;
@@ -823,6 +906,59 @@
       text-underline-offset: 3px;
     }
 
+    /* ------------------------------- FAQ --------------------------------- */
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 780px;
+    }
+
+    .faq-item {
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      padding: 0 20px;
+      transition: border-color 0.2s ease;
+    }
+
+    .faq-item[open] {
+      border-color: var(--border-strong);
+    }
+
+    .faq-item summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 18px 0;
+      font-size: 15.5px;
+      font-weight: 640;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .faq-item summary::-webkit-details-marker { display: none; }
+
+    .faq-item summary::after {
+      content: "+";
+      font-size: 18px;
+      color: var(--text-muted);
+      transition: transform 0.2s var(--ease-out);
+    }
+
+    .faq-item[open] summary::after {
+      transform: rotate(45deg);
+      color: var(--accent);
+    }
+
+    .faq-item p {
+      margin: 0 0 18px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
     /* ----------------------------- Footer & Watermark -------------------- */
     footer {
       border-top: 1px solid var(--border-subtle);
@@ -1150,6 +1286,33 @@
         </div>
       </div>
     </section>
+
+    <!-- =============================== FAQ ============================== -->
+    <section id="faq" style="padding-top: 24px;">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 data-i18n="faq_title">Questions &amp; answers</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item reveal">
+            <summary data-i18n="faq_q1">Is DiskRadar free and open source?</summary>
+            <p data-i18n="faq_a1">Yes. DiskRadar is completely free under the MIT License — no ads, no accounts, no paid tier.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary data-i18n="faq_q2">Does DiskRadar upload my files or track me?</summary>
+            <p data-i18n="faq_a2">Never. Everything runs locally on your computer with zero telemetry. If you optionally turn on AI help with your own key, only masked file names and sizes are sent — never file contents.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary data-i18n="faq_q3">Which operating systems are supported?</summary>
+            <p data-i18n="faq_a3">Windows 10/11, Linux (AppImage, .deb, .rpm), and an experimental macOS Universal (.dmg) build for Apple Silicon and Intel.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary data-i18n="faq_q4">How is DiskRadar different from WizTree or WinDirStat?</summary>
+            <p data-i18n="faq_a4">DiskRadar works across Windows, Linux, and macOS, includes built-in exact duplicate detection, locks critical OS folders automatically, and can explain unfamiliar files in plain language.</p>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ============================== FOOTER ============================== -->
@@ -1229,6 +1392,15 @@
         made_by: "Crafted by",
         footer_privacy: "Privacy",
         footer_security: "Security",
+        faq_title: "Questions & answers",
+        faq_q1: "Is DiskRadar free and open source?",
+        faq_a1: "Yes. DiskRadar is completely free under the MIT License — no ads, no accounts, no paid tier.",
+        faq_q2: "Does DiskRadar upload my files or track me?",
+        faq_a2: "Never. Everything runs locally on your computer with zero telemetry. If you optionally turn on AI help with your own key, only masked file names and sizes are sent — never file contents.",
+        faq_q3: "Which operating systems are supported?",
+        faq_a3: "Windows 10/11, Linux (AppImage, .deb, .rpm), and an experimental macOS Universal (.dmg) build for Apple Silicon and Intel.",
+        faq_q4: "How is DiskRadar different from WizTree or WinDirStat?",
+        faq_a4: "DiskRadar works across Windows, Linux, and macOS, includes built-in exact duplicate detection, locks critical OS folders automatically, and can explain unfamiliar files in plain language.",
         badge_safe: "SAFE",
         badge_review: "REVIEW",
         badge_dupe: "COPY"
@@ -1284,6 +1456,15 @@
         made_by: "Geliştirici:",
         footer_privacy: "Gizlilik",
         footer_security: "Güvenlik",
+        faq_title: "Sık sorulanlar",
+        faq_q1: "DiskRadar ücretsiz ve açık kaynak mı?",
+        faq_a1: "Evet. MIT Lisansı ile tamamen ücretsizdir — reklam, üyelik veya ücretli plan yoktur.",
+        faq_q2: "Dosyalarım internete yükleniyor mu veya takip ediliyor muyum?",
+        faq_a2: "Hayır. Her şey bilgisayarında yerel çalışır ve sıfır telemetri vardır. İstersen kendi anahtarınla yapay zeka desteğini açabilirsin; o durumda bile yalnızca kullanıcı adı gizlenmiş dosya adları gider, içerikler asla gönderilmez.",
+        faq_q3: "Hangi işletim sistemlerinde çalışır?",
+        faq_a3: "Windows 10/11, Linux (AppImage, .deb, .rpm) ve Apple Silicon ile Intel uyumlu deneysel macOS (.dmg) sürümü mevcuttur.",
+        faq_q4: "WizTree veya WinDirStat'tan farkı nedir?",
+        faq_a4: "DiskRadar hem Windows hem Linux hem macOS'ta çalışır; yerleşik birebir kopya bulucu içerir, kritik sistem klasörlerini kilitler ve tanımadığın dosyaları sade dille açıklayabilir.",
         badge_safe: "GÜVENLİ",
         badge_review: "İNCELE",
         badge_dupe: "KOPYA"
@@ -1339,6 +1520,15 @@
         made_by: "Erstellt von",
         footer_privacy: "Datenschutz",
         footer_security: "Sicherheit",
+        faq_title: "Häufige Fragen",
+        faq_q1: "Ist DiskRadar kostenlos und Open Source?",
+        faq_a1: "Ja. DiskRadar ist unter der MIT-Lizenz komplett kostenlos — ohne Werbung, Konto oder Abo.",
+        faq_q2: "Werden meine Dateien hochgeladen oder Daten getrackt?",
+        faq_a2: "Niemals. Alles läuft lokal auf deinem Computer ohne Telemetrie. Auch mit optionaler KI-Hilfe werden nur maskierte Dateinamen und Größen gesendet — niemals Dateiinhalte.",
+        faq_q3: "Welche Betriebssysteme werden unterstützt?",
+        faq_a3: "Windows 10/11, Linux (AppImage, .deb, .rpm) sowie ein experimentelles macOS-Universal-Paket (.dmg) für Apple Silicon und Intel.",
+        faq_q4: "Was unterscheidet DiskRadar von WizTree oder WinDirStat?",
+        faq_a4: "DiskRadar läuft auf Windows, Linux und macOS, erkennt exakte Duplikate direkt mit, schützt wichtige Systemordner automatisch und erklärt unbekannte Dateien verständlich.",
         badge_safe: "SICHER",
         badge_review: "PRÜFEN",
         badge_dupe: "KOPIE"
