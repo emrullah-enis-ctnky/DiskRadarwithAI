@@ -1,4 +1,5 @@
 import { Clock, HardDrive, Trash2, X } from "lucide-react";
+import { useI18n } from "../../i18n";
 import type { ScanHistoryEntry } from "../../types";
 import { formatBytes } from "../../utils/format";
 
@@ -11,9 +12,9 @@ interface HistoryModalProps {
   onClose: () => void;
 }
 
-function formatDateTime(iso: string): string {
+function formatDateTime(iso: string, locale: string): string {
   try {
-    return new Date(iso).toLocaleString("tr-TR", {
+    return new Date(iso).toLocaleString(locale, {
       day: "2-digit",
       month: "short",
       hour: "2-digit",
@@ -32,6 +33,8 @@ export function HistoryModal({
   onClearAll,
   onClose,
 }: HistoryModalProps) {
+  const { t, locale } = useI18n();
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
@@ -49,13 +52,13 @@ export function HistoryModal({
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <Clock size={17} color="var(--accent)" />
             <h2 style={{ fontSize: "17px", fontWeight: 700 }}>
-              Geçmiş Taramalar
+              {t("history.title")}
             </h2>
             <span className="chip" style={{ fontSize: "11px", padding: "2px 8px" }}>
               {entries.length}/{maxItems}
             </span>
           </div>
-          <button className="btn btn-icon" onClick={onClose} aria-label="Kapat">
+          <button className="btn btn-icon" onClick={onClose} aria-label={t("common.close")}>
             <X size={15} />
           </button>
         </div>
@@ -69,7 +72,7 @@ export function HistoryModal({
               fontSize: "13px",
             }}
           >
-            Henüz kayıtlı tarama geçmişi yok.
+            {t("history.empty")}
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -110,10 +113,10 @@ export function HistoryModal({
                       {entry.targetPath}
                     </div>
                     <div style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "2px" }}>
-                      {formatDateTime(entry.scannedAt)} ·{" "}
+                      {formatDateTime(entry.scannedAt, locale)} ·{" "}
                       <strong>{formatBytes(entry.totalBytes)}</strong> ·{" "}
                       <span style={{ color: "var(--green)" }}>
-                        {formatBytes(entry.safeBytes)} güvenli
+                        {t("history.safeAmount", { size: formatBytes(entry.safeBytes) })}
                       </span>
                     </div>
                   </div>
@@ -121,7 +124,7 @@ export function HistoryModal({
 
                 <button
                   className="btn btn-sm"
-                  title="Kaydı Sil"
+                  title={t("history.deleteEntry")}
                   onClick={(e) => {
                     e.stopPropagation();
                     onDelete(entry.id);
@@ -137,13 +140,13 @@ export function HistoryModal({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           {entries.length > 0 ? (
             <button className="btn btn-sm btn-danger" onClick={onClearAll}>
-              Tümünü Temizle
+              {t("history.clearAll")}
             </button>
           ) : (
             <span />
           )}
           <button className="btn" onClick={onClose}>
-            Kapat
+            {t("common.close")}
           </button>
         </div>
       </div>

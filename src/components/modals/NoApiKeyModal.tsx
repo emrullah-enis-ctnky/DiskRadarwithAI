@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Settings, Sparkles, X } from "lucide-react";
+import { useI18n } from "../../i18n";
 
 interface NoApiKeyModalProps {
   onOpenSettings: () => void;
@@ -12,6 +13,7 @@ export function NoApiKeyModal({
   onContinueWithoutAi,
   onClose,
 }: NoApiKeyModalProps) {
+  const { t } = useI18n();
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
   return (
@@ -44,10 +46,10 @@ export function NoApiKeyModal({
               <Sparkles size={18} />
             </span>
             <h2 style={{ fontSize: "16px", fontWeight: 700 }}>
-              AI Olmadan Tarama Yapılacak
+              {t("noApi.title")}
             </h2>
           </div>
-          <button className="btn btn-icon" onClick={onClose} aria-label="Kapat">
+          <button className="btn btn-icon" onClick={onClose} aria-label={t("common.close")}>
             <X size={15} />
           </button>
         </div>
@@ -59,10 +61,11 @@ export function NoApiKeyModal({
             lineHeight: 1.6,
           }}
         >
-          Henüz bir <strong>Gemini API anahtarı</strong> eklemediniz. Daha doğru
-          sınıflandırma ve her dosya için akıllı açıklamalar görmek için{" "}
-          <strong>AI ile tarama</strong> yapmanızı öneririz. Dilerseniz
-          şimdilik standart yerel tarama ile devam edebilirsiniz.
+          {t("noApi.bodyPrefix")}
+          <strong>{t("noApi.bodyKey")}</strong>
+          {t("noApi.bodyMid")}
+          <strong>{t("noApi.bodyAi")}</strong>
+          {t("noApi.bodySuffix")}
         </p>
 
         <label
@@ -81,7 +84,7 @@ export function NoApiKeyModal({
             checked={dontShowAgain}
             onChange={(e) => setDontShowAgain(e.target.checked)}
           />
-          <span>Bir daha gösterme</span>
+          <span>{t("noApi.dontShowAgain")}</span>
         </label>
 
         <div
@@ -96,11 +99,11 @@ export function NoApiKeyModal({
             className="btn"
             onClick={() => onContinueWithoutAi(dontShowAgain)}
           >
-            AI Olmadan Tara
+            {t("noApi.continueLocal")}
           </button>
           <button className="btn btn-primary" onClick={onOpenSettings}>
             <Settings size={14} />
-            <span>Ayarları Aç</span>
+            <span>{t("noApi.openSettings")}</span>
           </button>
         </div>
       </div>

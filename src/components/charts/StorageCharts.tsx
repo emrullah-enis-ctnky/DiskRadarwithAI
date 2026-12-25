@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n";
 import type { ScoredItem } from "../../types";
 import { formatBytes } from "../../utils/format";
 
@@ -6,6 +7,7 @@ interface StorageChartsProps {
 }
 
 export function StorageCharts({ items }: StorageChartsProps) {
+  const { t, translateCategory } = useI18n();
   const catMap = new Map<string, number>();
   let safeBytes = 0;
   let reviewBytes = 0;
@@ -35,7 +37,7 @@ export function StorageCharts({ items }: StorageChartsProps) {
             marginBottom: "12px",
           }}
         >
-          Risk Dağılımı
+          {t("charts.riskDistribution")}
         </div>
 
         <div
@@ -81,17 +83,17 @@ export function StorageCharts({ items }: StorageChartsProps) {
         <div style={{ display: "flex", gap: "18px", flexWrap: "wrap", fontSize: "12px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <span style={{ width: 8, height: 8, borderRadius: 99, background: "var(--green)" }} />
-            <span style={{ color: "var(--text-secondary)" }}>Güvenli</span>
+            <span style={{ color: "var(--text-secondary)" }}>{t("risk.safeLabel")}</span>
             <strong>{formatBytes(safeBytes)}</strong>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <span style={{ width: 8, height: 8, borderRadius: 99, background: "var(--amber)" }} />
-            <span style={{ color: "var(--text-secondary)" }}>İncele</span>
+            <span style={{ color: "var(--text-secondary)" }}>{t("risk.reviewLabel")}</span>
             <strong>{formatBytes(reviewBytes)}</strong>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <span style={{ width: 8, height: 8, borderRadius: 99, background: "var(--red)" }} />
-            <span style={{ color: "var(--text-secondary)" }}>Dokunma</span>
+            <span style={{ color: "var(--text-secondary)" }}>{t("risk.keepLabel")}</span>
             <strong>{formatBytes(keepBytes)}</strong>
           </div>
         </div>
@@ -106,11 +108,11 @@ export function StorageCharts({ items }: StorageChartsProps) {
             marginBottom: "10px",
           }}
         >
-          En Büyük Kategoriler
+          {t("charts.topCategories")}
         </div>
 
         {categories.length === 0 ? (
-          <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>Veri yok</p>
+          <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>{t("charts.noData")}</p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             {categories.map(([cat, bytes]) => {
@@ -134,7 +136,7 @@ export function StorageCharts({ items }: StorageChartsProps) {
                       whiteSpace: "nowrap",
                     }}
                   >
-                    {cat}
+                    {translateCategory(cat)}
                   </span>
                   <div className="progress-track" style={{ margin: 0, height: "6px" }}>
                     <div

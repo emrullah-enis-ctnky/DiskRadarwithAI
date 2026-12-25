@@ -1,4 +1,5 @@
 import { FolderOpen, HardDrive, Play, RefreshCw, ShieldAlert } from "lucide-react";
+import { useI18n } from "../../i18n";
 import type { DiskInfo } from "../../types";
 import { formatBytes } from "../../utils/format";
 
@@ -23,6 +24,8 @@ export function DiskSelector({
   onRefresh,
   onStartScan,
 }: DiskSelectorProps) {
+  const { t } = useI18n();
+
   return (
     <div className="center-stage">
       <section className={`home-card loading-frame ${loading ? "is-loading" : ""}`}>
@@ -39,7 +42,7 @@ export function DiskSelector({
         >
           <img
             src="/diskradar-icon.png"
-            alt="DiskRadar"
+            alt={t("app.name")}
             style={{
               width: 52,
               height: 52,
@@ -48,10 +51,10 @@ export function DiskSelector({
             }}
           />
           <h1 style={{ fontSize: "22px", fontWeight: 700, letterSpacing: "-0.025em" }}>
-            Hangi diski analiz edelim?
+            {t("disk.title")}
           </h1>
           <p style={{ color: "var(--text-secondary)", fontSize: "13px", maxWidth: "440px" }}>
-            Disk veya klasör seçin; büyük dosyalar, artıklar ve kopyalar tek seferde çıkarılır.
+            {t("disk.subtitle")}
           </p>
         </div>
 
@@ -152,7 +155,7 @@ export function DiskSelector({
                       {formatBytes(disk.usedBytes)} / {formatBytes(disk.totalBytes)}
                     </span>
                     <strong style={{ color: barColor }}>
-                      %{disk.usagePercent.toFixed(0)}
+                      {t("disk.percentUsed", { percent: disk.usagePercent.toFixed(0) })}
                     </strong>
                   </div>
                 </button>
@@ -177,17 +180,17 @@ export function DiskSelector({
             style={{ flex: 1, minWidth: "200px" }}
             value={selectedPath}
             onChange={(e) => onSelectPath(e.target.value)}
-            placeholder="Disk veya klasör yolu..."
+            placeholder={t("disk.pathPlaceholder")}
           />
-          <button className="btn" onClick={onPickFolder} title="Klasör Seç">
+          <button className="btn" onClick={onPickFolder} title={t("disk.folderTitle")}>
             <FolderOpen size={14} />
-            <span>Klasör</span>
+            <span>{t("disk.folderBtn")}</span>
           </button>
           <button
             className="btn btn-icon"
             onClick={onRefresh}
             disabled={loading}
-            title="Diskleri Yenile"
+            title={t("disk.refreshTitle")}
           >
             <RefreshCw size={14} />
           </button>
@@ -197,7 +200,7 @@ export function DiskSelector({
             disabled={!selectedPath.trim()}
           >
             <Play size={15} />
-            <span>Taramayı Başlat</span>
+            <span>{t("disk.startScan")}</span>
           </button>
         </div>
 

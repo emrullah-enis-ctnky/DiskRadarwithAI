@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, ChevronRight, Copy, FolderOpen } from "lucide-react";
+import { useI18n } from "../../i18n";
 import { listTreeChildren } from "../../services/tauri";
 import type { ScoredItem, TreeEntryDto } from "../../types";
 import { formatBytes } from "../../utils/format";
@@ -35,6 +36,7 @@ export function AllFilesTreeView({
   onCopyPath,
   onRevealPath,
 }: AllFilesTreeViewProps) {
+  const { t, locale } = useI18n();
   const [childrenMap, setChildrenMap] = useState<Record<number, TreeEntryDto[]>>({});
   const [openNodes, setOpenNodes] = useState<Record<number, boolean>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -92,7 +94,7 @@ export function AllFilesTreeView({
       if (depth === 0) {
         return (
           <div className="tree-empty">
-            {errorMsg ?? "Görüntülenecek dosya bulunamadı."}
+            {errorMsg ?? t("tree.allEmpty")}
           </div>
         );
       }
@@ -128,7 +130,7 @@ export function AllFilesTreeView({
                   e.stopPropagation();
                   void toggleDir(entry);
                 }}
-                aria-label="Klasörü Aç/Kapat"
+                aria-label={t("tree.toggleFolder")}
               >
                 <ChevronRight
                   size={15}
@@ -148,7 +150,7 @@ export function AllFilesTreeView({
                 </span>
                 {entry.isDir && entry.fileCount > 0 && (
                   <span className="chip" style={{ fontSize: "11px", padding: "1px 7px" }}>
-                    {entry.fileCount.toLocaleString("tr-TR")} dosya
+                    {t("tree.fileCount", { count: entry.fileCount.toLocaleString(locale) })}
                   </span>
                 )}
               </div>
@@ -168,7 +170,7 @@ export function AllFilesTreeView({
               <div className="tree-actions" onClick={(e) => e.stopPropagation()}>
                 <button
                   className="btn btn-sm"
-                  title="Yolu Kopyala"
+                  title={t("common.copyPath")}
                   onClick={() => onCopyPath(entry.path)}
                 >
                   {copiedPath === entry.path ? (
@@ -179,7 +181,7 @@ export function AllFilesTreeView({
                 </button>
                 <button
                   className="btn btn-sm"
-                  title="Klasörde Aç"
+                  title={t("common.openInFolder")}
                   onClick={() => onRevealPath(entry.path)}
                 >
                   <FolderOpen size={12} />

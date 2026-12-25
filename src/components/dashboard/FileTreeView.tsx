@@ -9,6 +9,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/en";
 import type { RiskLevel, ScoredItem } from "../../types";
 import { formatBytes } from "../../utils/format";
 import { ItemIcon } from "../common/ItemIcon";
@@ -119,10 +121,11 @@ function buildFolderBranches(
 function buildCategories(
   groupKey: GroupKey,
   groupItems: ScoredItem[],
+  translateCategory: (cat: string) => string,
 ): CategoryBranch[] {
   const byCategory = new Map<string, ScoredItem[]>();
   for (const item of groupItems) {
-    const cat = item.category.trim() || "Diğer";
+    const cat = translateCategory(item.category);
     const list = byCategory.get(cat) ?? [];
     list.push(item);
     byCategory.set(cat, list);
@@ -149,23 +152,23 @@ function buildCategories(
 
 const GROUP_META: Record<
   GroupKey,
-  { title: string; subtitle: string; accentVar: string; icon: React.ReactNode }
+  { titleKey: TranslationKey; subtitleKey: TranslationKey; accentVar: string; icon: React.ReactNode }
 > = {
   safe: {
-    title: "Güvenle Temizlenebilir",
-    subtitle: "Önbellek, geçici ve yeniden üretilebilir öğeler",
+    titleKey: "tree.safe.title",
+    subtitleKey: "tree.safe.subtitle",
     accentVar: "var(--green)",
     icon: <ShieldCheck size={17} />,
   },
   review: {
-    title: "İncelenmesi Gerekenler",
-    subtitle: "Kategorilere göre ayrılmış büyük dosya ve klasörler",
+    titleKey: "tree.review.title",
+    subtitleKey: "tree.review.subtitle",
     accentVar: "var(--amber)",
     icon: <Sparkles size={17} />,
   },
   keep: {
-    title: "Korunması Gerekenler",
-    subtitle: "Kişisel belgeler ve önemli veriler",
+    titleKey: "tree.keep.title",
+    subtitleKey: "tree.keep.subtitle",
     accentVar: "var(--red)",
     icon: <ShieldAlert size={17} />,
   },
@@ -179,6 +182,7 @@ export function FileTreeView({
   onCopyPath,
   onRevealPath,
 }: FileTreeViewProps) {
+  const { t, translateCategory } = useI18n();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({});
@@ -201,15 +205,15 @@ export function FileTreeView({
         const totalBytes = list.reduce((acc, i) => acc + i.sizeBytes, 0);
         return {
           key: k,
-          title: GROUP_META[k].title,
-          subtitle: GROUP_META[k].subtitle,
+          title: t(GROUP_META[k].titleKey),
+          subtitle: t(GROUP_META[k].subtitleKey),
           accentVar: GROUP_META[k].accentVar,
           totalBytes,
           itemCount: list.length,
-          categories: buildCategories(k, list),
+          categories: buildCategories(k, list, translateCategory),
         };
       });
-  }, [items]);
+  }, [items, t, translateCategory]);
 
   const grandTotalBytes = useMemo(
     () => Math.max(1, groups.reduce((acc, g) => acc + g.totalBytes, 0)),
@@ -250,9 +254,9 @@ export function FileTreeView({
               {name}
             </span>
             {isAiAnalyzed && (
-              <span className="tree-ai-tag" title="Gemini AI tarafından incelendi">
+              <span className="tree-ai-tag" title={t("tree.aiAnalyzed")}>
                 <Sparkles size={10} />
-                <span>AI</span>
+                <span>{t("common.ai")}</span>
               </span>
             )}
           </div>
@@ -277,7 +281,7 @@ export function FileTreeView({
           <div className="tree-actions" onClick={(e) => e.stopPropagation()}>
             <button
               className="btn btn-sm"
-              title="Yolu Kopyala"
+              title={t("common.copyPath")}
               onClick={() => onCopyPath(item.path)}
             >
               {copiedPath === item.path ? (
@@ -288,7 +292,7 @@ export function FileTreeView({
             </button>
             <button
               className="btn btn-sm"
-              title="Klasörde Aç"
+              title={t("common.openInFolder")}
               onClick={() => onRevealPath(item.path)}
             >
               <FolderOpen size={12} />
@@ -300,7 +304,7 @@ export function FileTreeView({
   };
 
   if (groups.length === 0) {
-    return <div className="tree-empty">Sonuç bulunamadı.</div>;
+    return <div className="tree-empty">{t("tree.empty")}</div>;
   }
 
   return (
@@ -337,7 +341,10 @@ export function FileTreeView({
                 <div className="tree-group-text">
                   <span className="tree-group-title">{group.title}</span>
                   <span className="tree-group-sub">
-                    {group.itemCount} öğe · {group.categories.length} kategori
+                    {t("tree.groupMeta", {
+                      items: group.itemCount,
+                      categories: group.categories.length,
+                    })}
                   </span>
                 </div>
               </div>
@@ -393,7 +400,7 @@ export function FileTreeView({
                               className="chip"
                               style={{ fontSize: "11px", padding: "1px 7px" }}
                             >
-                              {cat.itemCount} öğe
+                              {t("tree.itemCount", { count: cat.itemCount })}
                             </span>
                           </div>
                           <div className="tree-mini-bar">
@@ -460,7 +467,7 @@ export function FileTreeView({
                                         className="chip"
                                         style={{ fontSize: "11px", padding: "1px 7px" }}
                                       >
-                                        {branch.items.length} dosya
+                                        {t("tree.fileCount", { count: branch.items.length })}
                                       </span>
                                     </div>
                                     <span

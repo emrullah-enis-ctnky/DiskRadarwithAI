@@ -9,6 +9,7 @@ import { HistoryModal } from "./components/modals/HistoryModal";
 import { NoApiKeyModal } from "./components/modals/NoApiKeyModal";
 import { ScanProgressView } from "./components/scan/ScanProgressView";
 import { SettingsModal } from "./components/settings/SettingsModal";
+import { LANGUAGE_OPTIONS, useI18n } from "./i18n";
 import {
   cancelScan,
   copyPath,
@@ -92,6 +93,7 @@ function shouldSkipNoApiWarning(): boolean {
 }
 
 export default function App() {
+  const { lang, setLang, t } = useI18n();
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [disks, setDisks] = useState<DiskInfo[]>([]);
   const [loadingDisks, setLoadingDisks] = useState(false);
@@ -228,7 +230,7 @@ export default function App() {
     setValidationError(null);
     const check = await validateTargetPath(selectedPath);
     if (!check.allowed) {
-      setValidationError(check.blockReason ?? "Bu yol taranamaz.");
+      setValidationError(check.blockReason ?? t("error.pathNotScannable"));
       return;
     }
 
@@ -306,9 +308,9 @@ export default function App() {
     if (!savePath) return;
     try {
       await exportReport(format, savePath);
-      showToast(`Rapor kaydedildi: ${savePath}`);
+      showToast(t("toast.reportSaved", { path: savePath }));
     } catch (err) {
-      showToast(`Dışa aktarma hatası: ${String(err)}`);
+      showToast(t("toast.exportError", { error: String(err) }));
     }
   };
 
@@ -357,31 +359,48 @@ export default function App() {
           }}
         >
           <span className="brand-icon">
-            <img src="/diskradar-icon.png" alt="DiskRadar" className="brand-logo-img" />
+            <img src="/diskradar-icon.png" alt={t("app.name")} className="brand-logo-img" />
           </span>
-          <span>DiskRadar</span>
+          <span>{t("app.name")}</span>
         </div>
 
         <div className="topbar-actions">
+          <div className="segmented" role="group" aria-label={t("topbar.language")}>
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`tab-btn ${lang === opt.value ? "active" : ""}`}
+                style={{ padding: "4px 8px", fontSize: "11px" }}
+                onClick={() => setLang(opt.value)}
+                title={opt.label}
+              >
+                {opt.short}
+              </button>
+            ))}
+          </div>
           <button
             className="btn"
             onClick={() => setHistoryOpen(true)}
             disabled={scanning}
           >
             <Clock size={14} />
-            <span>Geçmiş{history.length > 0 ? ` (${history.length})` : ""}</span>
+            <span>
+              {t("topbar.history")}
+              {history.length > 0 ? ` (${history.length})` : ""}
+            </span>
           </button>
           <button
             className="btn btn-icon"
-            onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-            title={theme === "dark" ? "Aydınlık Tema" : "Karanlık Tema"}
-            aria-label="Tema Değiştir"
+            onClick={() => setTheme((tMode) => (tMode === "dark" ? "light" : "dark"))}
+            title={theme === "dark" ? t("topbar.themeToLight") : t("topbar.themeToDark")}
+            aria-label={t("topbar.toggleTheme")}
           >
             {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
           </button>
           <button className="btn" onClick={() => setSettingsOpen(true)}>
             <Settings size={14} />
-            <span>Ayarlar</span>
+            <span>{t("topbar.settings")}</span>
           </button>
         </div>
       </header>
@@ -404,7 +423,7 @@ export default function App() {
             duplicates={duplicates}
             onCopyPath={(p) => {
               void copyPath(p);
-              showToast("Yol panoya kopyalandı.");
+              showToast(t("toast.pathCopied"));
             }}
             onRevealPath={(p) => void revealInFolder(p)}
             onDeletePath={handleDeletePath}

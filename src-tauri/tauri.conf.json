@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "DiskRadar AI — Salt Okunur Disk Analizi",
+        "title": "DiskRadar",
         "width": 1280,
         "height": 820,
         "minWidth": 960,

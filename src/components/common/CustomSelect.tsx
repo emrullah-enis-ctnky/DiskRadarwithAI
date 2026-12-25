@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
+import { useI18n } from "../../i18n";
 
 export interface SelectOption {
   value: string;
@@ -22,11 +23,13 @@ export function CustomSelect({
   value,
   options,
   onChange,
-  placeholder = "Seçin...",
+  placeholder,
   searchable,
   minWidth,
   fullWidth = false,
 }: CustomSelectProps) {
+  const { t } = useI18n();
+  const resolvedPlaceholder = placeholder ?? t("common.select");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [menuPos, setMenuPos] = useState<{
@@ -125,7 +128,7 @@ export function CustomSelect({
         onClick={() => setOpen((o) => !o)}
       >
         <span className="cselect-value">
-          {selected ? selected.label : placeholder}
+          {selected ? selected.label : resolvedPlaceholder}
         </span>
         <ChevronDown
           size={15}
@@ -157,14 +160,14 @@ export function CustomSelect({
                   className="cselect-search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Ara..."
+                  placeholder={t("common.search")}
                 />
               </div>
             )}
 
             <div className="cselect-list">
               {filtered.length === 0 ? (
-                <div className="cselect-empty">Sonuç yok</div>
+                <div className="cselect-empty">{t("common.noResults")}</div>
               ) : (
                 filtered.map((opt) => {
                   const isSelected = opt.value === value;

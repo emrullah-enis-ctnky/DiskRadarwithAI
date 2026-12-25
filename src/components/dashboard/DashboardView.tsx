@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Download, FolderOpen, Radar, Search, Sparkles, Trash2 } from "lucide-react";
+import { useI18n } from "../../i18n";
 import type {
   DeleteResultDto,
   DuplicateGroup,
@@ -9,7 +10,7 @@ import type {
   ScoredItem,
   TreeEntryDto,
 } from "../../types";
-import { formatAge, formatBytes } from "../../utils/format";
+import { formatBytes } from "../../utils/format";
 import { CustomSelect } from "../common/CustomSelect";
 import { ItemIcon } from "../common/ItemIcon";
 import { ConfirmDeleteModal } from "../modals/ConfirmDeleteModal";
@@ -62,6 +63,7 @@ export function DashboardView({
   onExport,
   onNewScan,
 }: DashboardViewProps) {
+  const { t, locale, translateRisk, translateCategory, formatAge } = useI18n();
   const [activeTab, setActiveTab] = useState<TabKey>("phase1");
   const [riskFilter, setRiskFilter] = useState<RiskLevel | "ALL">("ALL");
   const [search, setSearch] = useState("");
@@ -101,10 +103,10 @@ export function DashboardView({
       topExtensions: entry.extension ? [entry.extension] : [],
       riskLevel: "İNCELE",
       importanceScore: 5,
-      category: entry.isDir ? "Klasör" : entry.extension ? entry.extension.toUpperCase() : "Dosya",
+      category: entry.isDir ? t("common.folder") : entry.extension ? entry.extension.toUpperCase() : t("common.file"),
       reasonTr: entry.isDir
-        ? `${entry.fileCount.toLocaleString("tr-TR")} dosya içeren klasör.`
-        : "Disk ağacındaki dosya.",
+        ? t("dash.treeDirReason", { count: entry.fileCount.toLocaleString(locale) })
+        : t("dash.treeFileReason"),
       checkTipTr: "",
       priorityScore: 0,
       source: "local_fallback",
@@ -217,14 +219,14 @@ export function DashboardView({
                 {formatBytes(summary.totalBytes)}
               </span>
               <span style={{ fontSize: "13px", color: "var(--green)", fontWeight: 600 }}>
-                {formatBytes(safeBytes)} güvenle temizlenebilir
+                {t("dash.safeCleanable", { size: formatBytes(safeBytes) })}
               </span>
               <span style={{ fontSize: "13px", color: "var(--amber)", fontWeight: 500 }}>
-                {formatBytes(reviewBytes)} incelenebilir
+                {t("dash.reviewable", { size: formatBytes(reviewBytes) })}
               </span>
               {dupWastedBytes > 0 && (
                 <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
-                  {formatBytes(dupWastedBytes)} kopya
+                  {t("dash.duplicatesSize", { size: formatBytes(dupWastedBytes) })}
                 </span>
               )}
             </div>
@@ -234,7 +236,7 @@ export function DashboardView({
             <div style={{ position: "relative" }}>
               <button className="btn" onClick={() => setExportOpen((o) => !o)}>
                 <Download size={14} />
-                <span>Rapor Al</span>
+                <span>{t("dash.exportReport")}</span>
               </button>
               {exportOpen && (
                 <div
@@ -262,7 +264,7 @@ export function DashboardView({
                       onExport("html");
                     }}
                   >
-                    HTML Raporu (.html)
+                    {t("dash.exportHtml")}
                   </button>
                   <button
                     className="btn"
@@ -272,7 +274,7 @@ export function DashboardView({
                       onExport("markdown");
                     }}
                   >
-                    Markdown (.md)
+                    {t("dash.exportMarkdown")}
                   </button>
                 </div>
               )}
@@ -280,7 +282,7 @@ export function DashboardView({
 
             <button className="btn btn-primary btn-cta" onClick={onNewScan}>
               <Radar size={16} />
-              <span>Yeni Tarama</span>
+              <span>{t("dash.newScan")}</span>
             </button>
           </div>
         </div>
@@ -339,25 +341,25 @@ export function DashboardView({
               className={`tab-btn ${activeTab === "phase1" ? "active" : ""}`}
               onClick={() => setActiveTab("phase1")}
             >
-              Büyük Dosyalar ({phase1Items.length})
+              {t("dash.tab.large", { count: phase1Items.length })}
             </button>
             <button
               className={`tab-btn ${activeTab === "phase2" ? "active" : ""}`}
               onClick={() => setActiveTab("phase2")}
             >
-              Küçük Artıklar ({phase2Items.length})
+              {t("dash.tab.small", { count: phase2Items.length })}
             </button>
             <button
               className={`tab-btn ${activeTab === "duplicates" ? "active" : ""}`}
               onClick={() => setActiveTab("duplicates")}
             >
-              Kopyalar ({duplicates.length})
+              {t("dash.tab.duplicates", { count: duplicates.length })}
             </button>
             <button
               className={`tab-btn ${activeTab === "all_files" ? "active" : ""}`}
               onClick={() => setActiveTab("all_files")}
             >
-              Tüm Dosyalar
+              {t("dash.tab.allFiles")}
             </button>
           </div>
         </div>
@@ -369,7 +371,7 @@ export function DashboardView({
           >
             {duplicates.length === 0 ? (
               <p style={{ color: "var(--text-secondary)", fontSize: "13px", padding: "12px 0" }}>
-                Kopya dosya bulunamadı.
+                {t("dash.noDuplicates")}
               </p>
             ) : (
               duplicates.map((group) => (
@@ -391,10 +393,13 @@ export function DashboardView({
                     }}
                   >
                     <strong>
-                      {group.paths.length} kopya · {formatBytes(group.fileSize)}
+                      {t("dash.dupGroup", {
+                        count: group.paths.length,
+                        size: formatBytes(group.fileSize),
+                      })}
                     </strong>
                     <span style={{ color: "var(--green)", fontWeight: 600 }}>
-                      +{formatBytes(group.wastedBytes)} alan açılır
+                      {t("dash.dupReclaim", { size: formatBytes(group.wastedBytes) })}
                     </span>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -448,7 +453,7 @@ export function DashboardView({
                   style={{ width: "100%", paddingLeft: "34px" }}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Dosya veya klasör ara..."
+                  placeholder={t("dash.searchPlaceholder")}
                 />
               </div>
 
@@ -458,10 +463,10 @@ export function DashboardView({
                     minWidth={135}
                     value={riskFilter}
                     options={[
-                      { value: "ALL", label: "Tümü" },
-                      { value: "GÜVENLİ", label: "Güvenli" },
-                      { value: "İNCELE", label: "İncele" },
-                      { value: "DOKUNMA", label: "Dokunma" },
+                      { value: "ALL", label: t("risk.all") },
+                      { value: "GÜVENLİ", label: t("risk.safeLabel") },
+                      { value: "İNCELE", label: t("risk.reviewLabel") },
+                      { value: "DOKUNMA", label: t("risk.keepLabel") },
                     ]}
                     onChange={(val) => setRiskFilter(val as RiskLevel | "ALL")}
                   />
@@ -470,9 +475,9 @@ export function DashboardView({
                     minWidth={170}
                     value={sortBy}
                     options={[
-                      { value: "recommended", label: "Önerilen Sıra" },
-                      { value: "size", label: "Büyükten Küçüğe" },
-                      { value: "age", label: "En Eski" },
+                      { value: "recommended", label: t("dash.sort.recommended") },
+                      { value: "size", label: t("dash.sort.size") },
+                      { value: "age", label: t("dash.sort.age") },
                     ]}
                     onChange={(val) => setSortBy(val as SortKey)}
                   />
@@ -518,18 +523,18 @@ export function DashboardView({
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                         <span className={`risk-pill ${riskClass(selectedItem.riskLevel)}`}>
-                          {selectedItem.riskLevel}
+                          {translateRisk(selectedItem.riskLevel)}
                         </span>
                         {(selectedItem.source === "gemini_ai" ||
                           selectedItem.source === "cached") && (
                           <span className="tree-ai-tag">
                             <Sparkles size={10} />
-                            <span>AI</span>
+                            <span>{t("common.ai")}</span>
                           </span>
                         )}
                       </div>
                       <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-                        {selectedItem.category} · {formatAge(selectedItem.ageDays)}
+                        {translateCategory(selectedItem.category)} · {formatAge(selectedItem.ageDays)}
                       </span>
                     </div>
 
@@ -588,7 +593,7 @@ export function DashboardView({
                         onClick={() => handleCopy(selectedItem.path)}
                       >
                         <Copy size={13} />
-                        <span>Kopyala</span>
+                        <span>{t("common.copy")}</span>
                       </button>
                       <button
                         className="btn btn-primary"
@@ -596,7 +601,7 @@ export function DashboardView({
                         onClick={() => onRevealPath(selectedItem.path)}
                       >
                         <FolderOpen size={13} />
-                        <span>Klasörde Aç</span>
+                        <span>{t("common.openInFolder")}</span>
                       </button>
                     </div>
 
@@ -609,12 +614,12 @@ export function DashboardView({
                       }}
                     >
                       <Trash2 size={14} />
-                      <span>Sil</span>
+                      <span>{t("common.delete")}</span>
                     </button>
                   </div>
                 ) : (
                   <p style={{ textAlign: "center", padding: "24px 8px", fontSize: "13px", color: "var(--text-muted)" }}>
-                    Detay için bir dosya seçin.
+                    {t("dash.selectForDetails")}
                   </p>
                 )}
               </aside>

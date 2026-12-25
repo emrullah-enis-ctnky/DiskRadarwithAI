@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { ShieldAlert } from "lucide-react";
+import { useI18n } from "../../i18n";
 
 interface DisclaimerModalProps {
   onAccept: () => void;
 }
 
 export function DisclaimerModal({ onAccept }: DisclaimerModalProps) {
+  const { t } = useI18n();
   const [checked, setChecked] = useState(false);
 
   return (
@@ -33,10 +35,10 @@ export function DisclaimerModal({ onAccept }: DisclaimerModalProps) {
           </span>
           <div>
             <h2 style={{ fontSize: "17px", fontWeight: 700 }}>
-              Kullanım Koşulları ve Sorumluluk Reddi
+              {t("disclaimer.title")}
             </h2>
             <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "2px" }}>
-              Devam etmeden önce lütfen okuyup onaylayın
+              {t("disclaimer.subtitle")}
             </p>
           </div>
         </div>
@@ -56,25 +58,20 @@ export function DisclaimerModal({ onAccept }: DisclaimerModalProps) {
           }}
         >
           <p>
-            <strong style={{ color: "var(--text-primary)" }}>1. Öneri Niteliği:</strong>{" "}
-            DiskRadar tarafından sunulan risk seviyeleri, kategoriler ve yapay zeka
-            (AI) açıklamaları yalnızca bilgilendirme amaçlıdır; hatalı veya eksik
-            sınıflandırma içerebilir.
+            <strong style={{ color: "var(--text-primary)" }}>{t("disclaimer.p1Title")}</strong>{" "}
+            {t("disclaimer.p1Body")}
           </p>
           <p>
-            <strong style={{ color: "var(--text-primary)" }}>2. Kalıcı Silme:</strong>{" "}
-            Uygulama üzerinden yapılan silme işlemleri doğrudan ve kalıcı olarak
-            gerçekleşir, geri alınamaz.
+            <strong style={{ color: "var(--text-primary)" }}>{t("disclaimer.p2Title")}</strong>{" "}
+            {t("disclaimer.p2Body")}
           </p>
           <p>
-            <strong style={{ color: "var(--text-primary)" }}>3. Kullanıcı Sorumluluğu:</strong>{" "}
-            Silinen dosya/klasörler ve oluşabilecek herhangi bir veri kaybından
-            DiskRadar geliştiricileri hiçbir şekilde sorumlu tutulamaz. Tüm silme
-            kararları, doğrulama ve yedekleme yükümlülüğü{" "}
+            <strong style={{ color: "var(--text-primary)" }}>{t("disclaimer.p3Title")}</strong>{" "}
+            {t("disclaimer.p3BodyPrefix")}
             <strong style={{ color: "var(--text-primary)" }}>
-              tamamen kullanıcıya aittir
+              {t("disclaimer.p3BodyBold")}
             </strong>
-            .
+            {t("disclaimer.p3BodySuffix")}
           </p>
         </div>
 
@@ -93,9 +90,7 @@ export function DisclaimerModal({ onAccept }: DisclaimerModalProps) {
             checked={checked}
             onChange={(e) => setChecked(e.target.checked)}
           />
-          <span>
-            Okudum, anladım; silinen içeriklerin tüm sorumluluğunu kabul ediyorum.
-          </span>
+          <span>{t("disclaimer.checkbox")}</span>
         </label>
 
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -104,7 +99,7 @@ export function DisclaimerModal({ onAccept }: DisclaimerModalProps) {
             disabled={!checked}
             onClick={onAccept}
           >
-            Kabul Et ve Devam Et
+            {t("disclaimer.accept")}
           </button>
         </div>
       </div>

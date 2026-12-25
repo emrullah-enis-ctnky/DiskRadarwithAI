@@ -1,4 +1,5 @@
 import { Trash2, X } from "lucide-react";
+import { useI18n } from "../../i18n";
 import type { ScoredItem } from "../../types";
 import { formatBytes } from "../../utils/format";
 import { ItemIcon } from "../common/ItemIcon";
@@ -24,6 +25,8 @@ export function ConfirmDeleteModal({
   onConfirm,
   onClose,
 }: ConfirmDeleteModalProps) {
+  const { t, locale } = useI18n();
+
   return (
     <div
       className="modal-backdrop"
@@ -44,13 +47,13 @@ export function ConfirmDeleteModal({
           }}
         >
           <h2 style={{ fontSize: "16px", fontWeight: 700 }}>
-            Kalıcı olarak silmek istiyor musunuz?
+            {t("deleteModal.title")}
           </h2>
           <button
             className="btn btn-icon"
             onClick={onClose}
             disabled={deleting}
-            aria-label="Kapat"
+            aria-label={t("common.close")}
           >
             <X size={15} />
           </button>
@@ -84,21 +87,22 @@ export function ConfirmDeleteModal({
             <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "2px" }}>
               <strong>{formatBytes(item.sizeBytes)}</strong>
               {item.itemType === "folded_dir" &&
-                ` · ${item.fileCount.toLocaleString("tr-TR")} dosya`}
+                ` · ${t("deleteModal.fileCount", { count: item.fileCount.toLocaleString(locale) })}`}
             </div>
           </div>
         </div>
 
         <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.55 }}>
-          Bu işlem doğrudan kalıcı silme yapar ve <strong>geri alınamaz</strong>.
-          Gerekirse yönetici yetkisi otomatik istenir.
+          {t("deleteModal.warningPrefix")}
+          <strong>{t("deleteModal.warningBold")}</strong>
+          {t("deleteModal.warningSuffix")}
         </p>
 
         {errorMsg && <div className="alert-error">{errorMsg}</div>}
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
           <button className="btn" onClick={onClose} disabled={deleting}>
-            Vazgeç
+            {t("common.cancel")}
           </button>
           <button
             className="btn btn-danger"
@@ -106,7 +110,7 @@ export function ConfirmDeleteModal({
             disabled={deleting}
           >
             <Trash2 size={14} />
-            <span>{deleting ? "Siliniyor..." : "Kalıcı Olarak Sil"}</span>
+            <span>{deleting ? t("deleteModal.deleting") : t("deleteModal.confirm")}</span>
           </button>
         </div>
       </div>

@@ -1,6 +1,8 @@
 import { OctagonX, Radar } from "lucide-react";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/en";
 import type { ScanProgress, ScanStage } from "../../types";
-import { formatBytes, formatDuration } from "../../utils/format";
+import { formatBytes } from "../../utils/format";
 
 interface ScanProgressViewProps {
   progress: ScanProgress | null;
@@ -9,11 +11,11 @@ interface ScanProgressViewProps {
   onCancel: () => void;
 }
 
-const STAGES: { key: ScanStage; label: string }[] = [
-  { key: "scanning", label: "1. Tarama" },
-  { key: "folding", label: "2. Özetleme" },
-  { key: "analyzing", label: "3. Analiz" },
-  { key: "duplicates", label: "4. Kopyalar" },
+const STAGES: { key: ScanStage; labelKey: TranslationKey }[] = [
+  { key: "scanning", labelKey: "scan.stage.scanning" },
+  { key: "folding", labelKey: "scan.stage.folding" },
+  { key: "analyzing", labelKey: "scan.stage.analyzing" },
+  { key: "duplicates", labelKey: "scan.stage.duplicates" },
 ];
 
 export function ScanProgressView({
@@ -22,6 +24,7 @@ export function ScanProgressView({
   batchInfo,
   onCancel,
 }: ScanProgressViewProps) {
+  const { t, locale, formatDuration } = useI18n();
   const currentStage = progress?.stage ?? "scanning";
   const stageIdx = Math.max(
     0,
@@ -58,7 +61,7 @@ export function ScanProgressView({
               <Radar size={20} />
             </span>
             <div>
-              <h2 style={{ fontSize: "18px", fontWeight: 700 }}>Taranıyor</h2>
+              <h2 style={{ fontSize: "18px", fontWeight: 700 }}>{t("scan.title")}</h2>
               <p className="mono" style={{ color: "var(--text-secondary)", fontSize: "12px" }}>
                 {targetPath}
               </p>
@@ -66,7 +69,7 @@ export function ScanProgressView({
           </div>
           <button className="btn btn-danger" onClick={onCancel}>
             <OctagonX size={15} />
-            <span>İptal</span>
+            <span>{t("scan.cancel")}</span>
           </button>
         </div>
 
@@ -96,7 +99,7 @@ export function ScanProgressView({
                       : "var(--text-secondary)",
                 }}
               >
-                {stage.label}
+                {t(stage.labelKey)}
                 {active && stage.key === "analyzing" && batchInfo && (
                   <span style={{ display: "block", fontSize: "11px", marginTop: "2px" }}>
                     {batchInfo.current}/{batchInfo.total}
@@ -109,17 +112,17 @@ export function ScanProgressView({
 
         <div className="kpi-grid">
           <div className="kpi-card">
-            <div className="kpi-label">Dosya</div>
+            <div className="kpi-label">{t("scan.kpi.files")}</div>
             <div className="kpi-value">
-              {(progress?.scannedFiles ?? 0).toLocaleString("tr-TR")}
+              {(progress?.scannedFiles ?? 0).toLocaleString(locale)}
             </div>
           </div>
           <div className="kpi-card">
-            <div className="kpi-label">Boyut</div>
+            <div className="kpi-label">{t("scan.kpi.size")}</div>
             <div className="kpi-value">{formatBytes(progress?.totalBytes ?? 0)}</div>
           </div>
           <div className="kpi-card">
-            <div className="kpi-label">Süre</div>
+            <div className="kpi-label">{t("scan.kpi.elapsed")}</div>
             <div className="kpi-value">{formatDuration(progress?.elapsedMs ?? 0)}</div>
           </div>
         </div>

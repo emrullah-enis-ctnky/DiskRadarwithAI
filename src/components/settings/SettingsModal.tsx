@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, KeyRound, Trash2, X } from "lucide-react";
+import { LANGUAGE_OPTIONS, useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/en";
 import type {
   AppSettingsDto,
   GeminiModelInfo,
@@ -20,8 +22,8 @@ type ScanDepth = "fast" | "standard" | "deep";
 const DEPTH_PRESETS: Record<
   ScanDepth,
   {
-    label: string;
-    desc: string;
+    labelKey: TranslationKey;
+    descKey: TranslationKey;
     phase1MinFileMb: number;
     phase1MinDirMb: number;
     phase2MinAgeDays: number;
@@ -29,24 +31,24 @@ const DEPTH_PRESETS: Record<
   }
 > = {
   fast: {
-    label: "Hızlı",
-    desc: "250 MB+ büyük dosyalar, 1 yıl+ eski artıklar, 5 MB+ kopyalar",
+    labelKey: "settings.depth.fast",
+    descKey: "settings.depth.fastDesc",
     phase1MinFileMb: 250,
     phase1MinDirMb: 500,
     phase2MinAgeDays: 365,
     duplicateMinMb: 5,
   },
   standard: {
-    label: "Standart",
-    desc: "100 MB+ büyük dosyalar, 6 ay+ eski artıklar, 1 MB+ kopyalar",
+    labelKey: "settings.depth.standard",
+    descKey: "settings.depth.standardDesc",
     phase1MinFileMb: 100,
     phase1MinDirMb: 200,
     phase2MinAgeDays: 180,
     duplicateMinMb: 1,
   },
   deep: {
-    label: "Derin",
-    desc: "25 MB+ büyük dosyalar, 3 ay+ eski artıklar, 1 MB+ kopyalar",
+    labelKey: "settings.depth.deep",
+    descKey: "settings.depth.deepDesc",
     phase1MinFileMb: 25,
     phase1MinDirMb: 50,
     phase2MinAgeDays: 90,
@@ -66,6 +68,7 @@ export function SettingsModal({
   onVerifyKey,
   onClose,
 }: SettingsModalProps) {
+  const { lang, setLang, t } = useI18n();
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [verified, setVerified] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -207,7 +210,7 @@ export function SettingsModal({
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <KeyRound size={17} color="var(--accent)" />
-            <h2 style={{ fontSize: "17px", fontWeight: 700 }}>Ayarlar</h2>
+            <h2 style={{ fontSize: "17px", fontWeight: 700 }}>{t("settings.title")}</h2>
             {savedBadge && (
               <span
                 className="chip"
@@ -220,18 +223,38 @@ export function SettingsModal({
                 }}
               >
                 <Check size={11} />
-                <span>Kaydedildi</span>
+                <span>{t("settings.saved")}</span>
               </span>
             )}
           </div>
-          <button className="btn btn-icon" onClick={onClose} aria-label="Kapat">
+          <button className="btn btn-icon" onClick={onClose} aria-label={t("common.close")}>
             <X size={15} />
           </button>
         </div>
 
+        {/* Dil Seçimi */}
+        <div className="field-group">
+          <label className="field-label">{t("settings.language")}</label>
+          <div
+            className="segmented"
+            style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}
+          >
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`tab-btn ${lang === opt.value ? "active" : ""}`}
+                onClick={() => setLang(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Gemini API Anahtarı */}
         <div className="field-group">
-          <label className="field-label">Gemini API Anahtarı</label>
+          <label className="field-label">{t("settings.apiKeyLabel")}</label>
           <div style={{ display: "flex", gap: "8px" }}>
             <input
               type="password"
@@ -251,8 +274,8 @@ export function SettingsModal({
               }}
               placeholder={
                 settings.hasApiKey
-                  ? `Kayıtlı (${settings.apiKeyPreview})`
-                  : "API anahtarınızı yapıştırın"
+                  ? t("settings.apiKeySaved", { preview: settings.apiKeyPreview ?? "" })
+                  : t("settings.apiKeyPlaceholder")
               }
             />
             <button
@@ -261,12 +284,12 @@ export function SettingsModal({
               disabled={!canVerify || verifying}
             >
               {!verifying && verified ? <Check size={14} /> : null}
-              <span>{verifying ? "Kontrol..." : "Doğrula"}</span>
+              <span>{verifying ? t("settings.verifying") : t("settings.verify")}</span>
             </button>
             {settings.hasApiKey && (
               <button
                 className="btn btn-icon btn-danger"
-                title="Anahtarı Sil"
+                title={t("settings.clearKey")}
                 onClick={() => void handleClearKey()}
               >
                 <Trash2 size={14} />
@@ -279,7 +302,7 @@ export function SettingsModal({
         <div className={`collapsible ${verified ? "open" : ""}`}>
           <div className="collapsible-inner">
             <div className="field-group">
-              <label className="field-label">Model</label>
+              <label className="field-label">{t("settings.model")}</label>
               <CustomSelect
                 fullWidth
                 searchable
@@ -297,7 +320,7 @@ export function SettingsModal({
             </div>
 
             <div className="field-group">
-              <label className="field-label">Düşünme Seviyesi</label>
+              <label className="field-label">{t("settings.thinkingLevel")}</label>
               <div
                 className="segmented"
                 style={{
@@ -306,12 +329,14 @@ export function SettingsModal({
                   gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
                 }}
               >
-                {[
-                  { value: "low", label: "Düşük" },
-                  { value: "medium", label: "Orta" },
-                  { value: "high", label: "Yüksek" },
-                  { value: "off", label: "Kapalı" },
-                ].map((opt) => (
+                {(
+                  [
+                    { value: "low", key: "settings.thinking.low" },
+                    { value: "medium", key: "settings.thinking.medium" },
+                    { value: "high", key: "settings.thinking.high" },
+                    { value: "off", key: "settings.thinking.off" },
+                  ] as { value: string; key: TranslationKey }[]
+                ).map((opt) => (
                   <button
                     key={opt.value}
                     type="button"
@@ -321,7 +346,7 @@ export function SettingsModal({
                       void persist({ thinkingLevel: opt.value });
                     }}
                   >
-                    {opt.label}
+                    {t(opt.key)}
                   </button>
                 ))}
               </div>
@@ -331,7 +356,7 @@ export function SettingsModal({
 
         {/* Tarama Derinliği */}
         <div className="field-group">
-          <label className="field-label">Tarama Derinliği</label>
+          <label className="field-label">{t("settings.scanDepth")}</label>
           <div
             className="segmented"
             style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}
@@ -346,12 +371,12 @@ export function SettingsModal({
                   void persist({ depth: key });
                 }}
               >
-                {DEPTH_PRESETS[key].label}
+                {t(DEPTH_PRESETS[key].labelKey)}
               </button>
             ))}
           </div>
           <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-            {DEPTH_PRESETS[depth].desc}
+            {t(DEPTH_PRESETS[depth].descKey)}
           </span>
         </div>
 
@@ -365,7 +390,7 @@ export function SettingsModal({
           }}
         >
           <label className="field-label" style={{ margin: 0 }}>
-            Saklanan Geçmiş Tarama Sayısı
+            {t("settings.historyLimit")}
           </label>
           <input
             type="number"
