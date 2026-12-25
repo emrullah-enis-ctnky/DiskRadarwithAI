@@ -4,19 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DiskRadar AI — Fast, Privacy-First Disk Analyzer</title>
-  <meta name="description" content="Fast, cross-platform (Windows, Linux & macOS) disk analyzer powered by Rust, Tauri v2, and optional Gemini AI prioritization." />
+  <meta name="description" content="Fast, cross-platform (Windows, Linux & macOS) disk analyzer powered by Rust, Tauri v2, and optional Gemini AI." />
   <link rel="icon" type="image/png" href="./diskradar-icon.png" />
   <style>
-    /* =====================================================================
-       DiskRadar AI — Design Tokens (synced with desktop app theme.css)
-       ===================================================================== */
     :root {
       --radius-sm: 10px;
-      --radius-md: 14px;
-      --radius-lg: 20px;
-      --radius-xl: 24px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-xl: 28px;
       --radius-pill: 999px;
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     :root,
@@ -27,8 +24,8 @@
       --bg-elevated: #20232a;
       --bg-hover: #272b34;
       --border-subtle: #2a2e38;
-      --border-strong: #383e4c;
-      --text-primary: #f3f4f6;
+      --border-strong: #3b4252;
+      --text-primary: #f5f6f8;
       --text-secondary: #9ca3af;
       --text-muted: #6b7280;
       --accent: #3b82f6;
@@ -37,10 +34,10 @@
       --green: #34d399;
       --amber: #fbbf24;
       --red: #f87171;
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-      --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.42);
-      --glow: rgba(59, 130, 246, 0.11);
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.28);
+      --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.5);
       --nav-bg: rgba(17, 18, 21, 0.78);
+      --subtle-grid: rgba(255, 255, 255, 0.025);
     }
 
     [data-theme="light"] {
@@ -50,8 +47,8 @@
       --bg-elevated: #eff1f5;
       --bg-hover: #e5e8ef;
       --border-subtle: #e2e5ec;
-      --border-strong: #cbd2df;
-      --text-primary: #111827;
+      --border-strong: #c7cfde;
+      --text-primary: #0f172a;
       --text-secondary: #525866;
       --text-muted: #868e9c;
       --accent: #2563eb;
@@ -60,21 +57,21 @@
       --green: #059669;
       --amber: #d97706;
       --red: #dc2626;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-      --shadow-md: 0 18px 42px rgba(15, 23, 42, 0.09);
-      --glow: rgba(37, 99, 235, 0.07);
-      --nav-bg: rgba(245, 246, 248, 0.82);
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 28px 65px rgba(15, 23, 42, 0.1);
+      --nav-bg: rgba(245, 246, 248, 0.84);
+      --subtle-grid: rgba(15, 23, 42, 0.03);
     }
 
     :root, [data-theme="dark"], [data-theme="light"] {
-      --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
-      --accent-border: color-mix(in srgb, var(--accent) 32%, transparent);
-      --green-soft: color-mix(in srgb, var(--green) 14%, transparent);
-      --green-border: color-mix(in srgb, var(--green) 30%, transparent);
-      --amber-soft: color-mix(in srgb, var(--amber) 14%, transparent);
-      --amber-border: color-mix(in srgb, var(--amber) 30%, transparent);
-      --red-soft: color-mix(in srgb, var(--red) 14%, transparent);
-      --red-border: color-mix(in srgb, var(--red) 30%, transparent);
+      --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+      --accent-border: color-mix(in srgb, var(--accent) 34%, transparent);
+      --green-soft: color-mix(in srgb, var(--green) 13%, transparent);
+      --green-border: color-mix(in srgb, var(--green) 32%, transparent);
+      --amber-soft: color-mix(in srgb, var(--amber) 13%, transparent);
+      --amber-border: color-mix(in srgb, var(--amber) 32%, transparent);
+      --red-soft: color-mix(in srgb, var(--red) 13%, transparent);
+      --red-border: color-mix(in srgb, var(--red) 32%, transparent);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -90,8 +87,8 @@
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
       background: var(--bg-base);
       color: var(--text-primary);
-      line-height: 1.55;
-      transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+      line-height: 1.5;
+      transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
       overflow-x: hidden;
     }
 
@@ -99,9 +96,9 @@
 
     .container {
       width: 100%;
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
-      padding: 0 24px;
+      padding: 0 28px;
     }
 
     /* ----------------------------- Navbar -------------------------------- */
@@ -110,14 +107,13 @@
       top: 0;
       z-index: 40;
       background: var(--nav-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border-subtle);
-      transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease);
     }
 
     .nav-inner {
-      height: 64px;
+      height: 68px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -127,35 +123,32 @@
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
       font-weight: 700;
-      font-size: 16px;
-      letter-spacing: -0.02em;
+      font-size: 17px;
+      letter-spacing: -0.025em;
     }
 
     .brand img {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
       display: block;
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 24px;
+      gap: 28px;
       color: var(--text-secondary);
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 500;
     }
 
     .nav-links a {
       transition: color 0.18s ease;
     }
-
-    .nav-links a:hover {
-      color: var(--text-primary);
-    }
+    .nav-links a:hover { color: var(--text-primary); }
 
     .nav-controls {
       display: flex;
@@ -178,10 +171,10 @@
       color: var(--text-secondary);
       font-size: 12px;
       font-weight: 600;
-      padding: 4px 9px;
+      padding: 5px 10px;
       border-radius: var(--radius-pill);
       cursor: pointer;
-      transition: background-color 0.18s ease, color 0.18s ease;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .lang-btn.active {
@@ -190,8 +183,8 @@
     }
 
     .icon-btn {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: var(--radius-pill);
       border: 1px solid var(--border-subtle);
       background: var(--bg-surface);
@@ -200,13 +193,14 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease-out);
     }
 
     .icon-btn:hover {
       background: var(--bg-elevated);
       border-color: var(--border-strong);
       color: var(--text-primary);
+      transform: scale(1.04);
     }
 
     /* ----------------------------- Buttons ------------------------------- */
@@ -214,107 +208,103 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      height: 44px;
-      padding: 0 20px;
+      gap: 9px;
+      height: 50px;
+      padding: 0 24px;
       border-radius: var(--radius-md);
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
       border: 1px solid var(--border-subtle);
       background: var(--bg-surface);
       color: var(--text-primary);
       cursor: pointer;
-      transition: transform 0.16s var(--ease), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.22s var(--ease-out), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
     }
 
     .btn:hover {
       background: var(--bg-elevated);
       border-color: var(--border-strong);
-      transform: translateY(-1px);
+      transform: translateY(-2px);
     }
 
-    .btn:active {
-      transform: translateY(0);
-    }
+    .btn:active { transform: translateY(0); }
 
     .btn-primary {
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-contrast);
-      box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 26%, transparent);
+      box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 26%, transparent);
     }
 
     .btn-primary:hover {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
       color: var(--accent-contrast);
+      box-shadow: 0 14px 32px color-mix(in srgb, var(--accent) 34%, transparent);
     }
 
-    .btn-sm {
-      height: 36px;
-      padding: 0 14px;
-      font-size: 13px;
-      border-radius: var(--radius-sm);
+    .btn-md {
+      height: 42px;
+      padding: 0 16px;
+      font-size: 14px;
+      border-radius: 12px;
     }
 
     /* ------------------------------ Hero --------------------------------- */
     .hero {
-      position: relative;
-      padding: 72px 0 56px;
-    }
-
-    .hero::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 520px;
-      background: radial-gradient(640px 300px at 50% 0%, var(--glow), transparent 72%);
-      pointer-events: none;
+      padding: 84px 0 64px;
+      background-image: radial-gradient(circle at 1px 1px, var(--subtle-grid) 1px, transparent 0);
+      background-size: 28px 28px;
     }
 
     .hero-head {
-      position: relative;
       text-align: center;
-      max-width: 720px;
-      margin: 0 auto 44px;
+      max-width: 820px;
+      margin: 0 auto 56px;
     }
 
-    .version-pill {
+    .hero-pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 5px 13px;
+      gap: 9px;
+      padding: 6px 15px;
       border-radius: var(--radius-pill);
       border: 1px solid var(--border-subtle);
       background: var(--bg-surface);
       color: var(--text-secondary);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 500;
-      margin-bottom: 20px;
+      margin-bottom: 24px;
     }
 
-    .version-dot {
+    .dot-live {
       width: 7px;
       height: 7px;
       border-radius: 50%;
       background: var(--green);
-      box-shadow: 0 0 0 3px var(--green-soft);
+      animation: pulse-dot 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 45%, transparent); }
+      50% { box-shadow: 0 0 0 5px transparent; }
     }
 
     h1 {
-      margin: 0 0 16px;
-      font-size: clamp(32px, 5vw, 50px);
-      font-weight: 750;
-      letter-spacing: -0.035em;
-      line-height: 1.1;
+      margin: 0 0 20px;
+      font-size: clamp(42px, 6.8vw, 72px);
+      font-weight: 780;
+      letter-spacing: -0.045em;
+      line-height: 1.04;
     }
 
     .hero-sub {
-      margin: 0 auto 28px;
-      max-width: 600px;
-      font-size: 16.5px;
+      margin: 0 auto 34px;
+      max-width: 540px;
+      font-size: clamp(17px, 2vw, 20px);
       color: var(--text-secondary);
-      line-height: 1.6;
+      line-height: 1.5;
+      font-weight: 450;
     }
 
     .hero-actions {
@@ -326,39 +316,57 @@
     }
 
     .hero-meta {
-      margin-top: 14px;
-      font-size: 12.5px;
+      margin-top: 18px;
+      font-size: 13px;
       color: var(--text-muted);
+      letter-spacing: 0.01em;
     }
 
-    /* ---------------------- Interactive App Preview ---------------------- */
-    .preview-shell {
+    /* ------------------ Signature Orbiting Preview Frame ----------------- */
+    @property --orbit-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    .preview-wrap {
       position: relative;
+      padding: 1.5px;
+      border-radius: calc(var(--radius-xl) + 1.5px);
+      background: conic-gradient(
+        from var(--orbit-angle),
+        var(--border-subtle) 0deg,
+        var(--border-subtle) 275deg,
+        var(--accent) 325deg,
+        var(--border-subtle) 360deg
+      );
+      animation: orbit-spin 7s linear infinite;
+      box-shadow: var(--shadow-lg);
+    }
+
+    @keyframes orbit-spin {
+      to { --orbit-angle: 360deg; }
+    }
+
+    .preview-shell {
       border-radius: var(--radius-xl);
-      border: 1px solid var(--border-subtle);
       background: var(--bg-surface);
-      box-shadow: var(--shadow-md);
       overflow: hidden;
-      transition: border-color 0.25s ease, background-color 0.25s ease;
     }
 
     .preview-chrome {
-      height: 42px;
-      padding: 0 16px;
+      height: 46px;
+      padding: 0 18px;
       border-bottom: 1px solid var(--border-subtle);
       background: var(--bg-elevated);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--text-secondary);
     }
 
-    .chrome-dots {
-      display: flex;
-      gap: 7px;
-    }
-
+    .chrome-dots { display: flex; gap: 7px; }
     .chrome-dots span {
       width: 10px;
       height: 10px;
@@ -367,31 +375,25 @@
     }
 
     .preview-summary {
-      padding: 16px 20px;
+      padding: 18px 22px;
       border-bottom: 1px solid var(--border-subtle);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
     }
 
     .preview-stats {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
-      gap: 16px;
+      gap: 18px;
     }
 
-    .stat-big {
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .stat-safe { color: var(--green); font-size: 13px; font-weight: 600; }
-    .stat-review { color: var(--amber); font-size: 13px; font-weight: 600; }
-    .stat-dupe { color: var(--text-secondary); font-size: 13px; }
+    .stat-big { font-size: 26px; font-weight: 750; letter-spacing: -0.03em; }
+    .stat-safe { color: var(--green); font-size: 14px; font-weight: 600; }
+    .stat-review { color: var(--amber); font-size: 14px; font-weight: 600; }
 
     .preview-bar {
       height: 6px;
@@ -400,12 +402,12 @@
       background: var(--bg-elevated);
       overflow: hidden;
       display: flex;
-      gap: 2px;
+      gap: 3px;
     }
 
-    .bar-safe { width: 28%; background: var(--green); border-radius: var(--radius-pill); }
-    .bar-review { width: 52%; background: var(--amber); border-radius: var(--radius-pill); }
-    .bar-rest { width: 20%; background: var(--border-strong); border-radius: var(--radius-pill); }
+    .bar-safe { width: 30%; background: var(--green); border-radius: var(--radius-pill); }
+    .bar-review { width: 48%; background: var(--amber); border-radius: var(--radius-pill); }
+    .bar-rest { width: 22%; background: var(--border-strong); border-radius: var(--radius-pill); }
 
     .preview-tabs {
       display: inline-flex;
@@ -420,12 +422,12 @@
       border: none;
       background: transparent;
       color: var(--text-secondary);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: var(--radius-pill);
       cursor: pointer;
-      transition: background-color 0.16s ease, color 0.16s ease;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     .preview-tab.active {
@@ -437,11 +439,11 @@
     .preview-body {
       display: grid;
       grid-template-columns: 1.45fr 1fr;
-      min-height: 292px;
+      min-height: 310px;
     }
 
     .preview-list {
-      padding: 12px;
+      padding: 14px;
       border-right: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
@@ -450,21 +452,22 @@
 
     .preview-row {
       display: grid;
-      grid-template-columns: 72px 1fr auto;
+      grid-template-columns: 78px 1fr auto;
       align-items: center;
-      gap: 12px;
-      padding: 11px 12px;
+      gap: 14px;
+      padding: 13px 14px;
       border-radius: var(--radius-md);
       border: 1px solid transparent;
       background: transparent;
       color: inherit;
       text-align: left;
       cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s var(--ease-out);
     }
 
     .preview-row:hover {
       background: var(--bg-elevated);
+      transform: translateX(2px);
     }
 
     .preview-row.active {
@@ -474,12 +477,12 @@
 
     .row-size {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
     }
 
     .row-name {
-      font-size: 13.5px;
+      font-size: 14.5px;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
@@ -487,7 +490,7 @@
     }
 
     .row-path {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--text-muted);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       white-space: nowrap;
@@ -498,197 +501,254 @@
     .badge {
       display: inline-flex;
       align-items: center;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: var(--radius-pill);
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.03em;
     }
 
-    .badge-safe {
-      background: var(--green-soft);
-      color: var(--green);
-      border: 1px solid var(--green-border);
-    }
-
-    .badge-review {
-      background: var(--amber-soft);
-      color: var(--amber);
-      border: 1px solid var(--amber-border);
-    }
-
-    .badge-info {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid var(--accent-border);
-    }
+    .badge-safe { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+    .badge-review { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+    .badge-info { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
 
     .preview-detail {
-      padding: 20px;
+      padding: 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
+      animation: detail-in 0.25s var(--ease-out);
     }
 
-    .detail-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+    @keyframes detail-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .detail-title {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 10px 0 4px;
-    }
-
-    .detail-size {
-      font-size: 24px;
-      font-weight: 750;
-      letter-spacing: -0.02em;
-      margin: 0 0 12px;
-    }
+    .detail-title { font-size: 18px; font-weight: 700; margin: 12px 0 2px; letter-spacing: -0.02em; }
+    .detail-size { font-size: 30px; font-weight: 780; letter-spacing: -0.03em; margin: 0 0 14px; }
 
     .detail-box {
-      padding: 12px 14px;
+      padding: 14px 16px;
       border-radius: var(--radius-md);
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
-      font-size: 13px;
+      font-size: 13.5px;
       color: var(--text-secondary);
       line-height: 1.55;
     }
 
-    .detail-label {
-      display: block;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-bottom: 5px;
-    }
-
     /* ----------------------------- Sections ------------------------------ */
-    section {
-      padding: 72px 0;
-    }
+    section { padding: 92px 0; }
 
     .section-head {
-      max-width: 620px;
-      margin-bottom: 36px;
-    }
-
-    .section-kicker {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 8px;
+      max-width: 680px;
+      margin-bottom: 44px;
     }
 
     h2 {
-      margin: 0 0 10px;
-      font-size: clamp(24px, 3.2vw, 32px);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.2;
+      margin: 0 0 12px;
+      font-size: clamp(32px, 4.4vw, 48px);
+      font-weight: 760;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
     }
 
     .section-sub {
+      margin: 0;
+      font-size: clamp(16px, 1.8vw, 19px);
+      color: var(--text-secondary);
+    }
+
+    /* --------------------------- Visual Bento ---------------------------- */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .bento-card {
+      padding: 28px;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      overflow: hidden;
+      transition: border-color 0.22s ease, transform 0.28s var(--ease-out);
+    }
+
+    .bento-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-3px);
+    }
+
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+
+    .bento-card h3 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 720;
+      letter-spacing: -0.025em;
+    }
+
+    .bento-card p {
       margin: 0;
       font-size: 15px;
       color: var(--text-secondary);
     }
 
-    /* ---------------------------- Features ------------------------------- */
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .card {
-      padding: 22px;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-surface);
-      transition: border-color 0.2s ease, transform 0.2s var(--ease), background-color 0.25s ease;
-    }
-
-    .card:hover {
-      border-color: var(--border-strong);
-      transform: translateY(-2px);
-    }
-
-    .feature-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: var(--radius-sm);
-      background: var(--accent-soft);
-      color: var(--accent);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
-    }
-
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 15.5px;
-      font-weight: 650;
-      letter-spacing: -0.015em;
-    }
-
-    .card p {
-      margin: 0;
-      font-size: 13.8px;
-      color: var(--text-secondary);
-      line-height: 1.58;
-    }
-
-    /* --------------------------- How It Works ---------------------------- */
-    .steps-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .step-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-pill);
+    /* Bento Mini-Visuals */
+    .visual-stage {
+      border-radius: var(--radius-md);
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      font-size: 12px;
-      font-weight: 700;
+      padding: 18px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
       margin-bottom: 14px;
     }
+
+    .metric-num {
+      font-size: clamp(28px, 3.5vw, 38px);
+      font-weight: 780;
+      letter-spacing: -0.035em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-tag {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .core-bars {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+      height: 36px;
+      align-items: end;
+    }
+
+    .core-bars span {
+      display: block;
+      border-radius: 6px;
+      background: var(--accent);
+      opacity: 0.85;
+      animation: core-wave 1.8s ease-in-out infinite;
+    }
+
+    .core-bars span:nth-child(2) { animation-delay: 0.15s; }
+    .core-bars span:nth-child(3) { animation-delay: 0.3s; }
+    .core-bars span:nth-child(4) { animation-delay: 0.45s; }
+    .core-bars span:nth-child(5) { animation-delay: 0.6s; }
+    .core-bars span:nth-child(6) { animation-delay: 0.75s; }
+    .core-bars span:nth-child(7) { animation-delay: 0.9s; }
+    .core-bars span:nth-child(8) { animation-delay: 1.05s; }
+
+    @keyframes core-wave {
+      0%, 100% { height: 34%; opacity: 0.45; }
+      50% { height: 100%; opacity: 0.95; }
+    }
+
+    .mask-demo {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+    }
+
+    .mask-pill {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mask-strike { color: var(--text-muted); text-decoration: line-through; }
+    .mask-clean { color: var(--green); font-weight: 700; }
+
+    .shield-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .shield-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .shield-chip svg { color: var(--red); flex-shrink: 0; }
+
+    .ai-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ai-node {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .ai-node strong {
+      display: block;
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      margin-bottom: 2px;
+    }
+
+    .ai-node span { font-size: 12.5px; color: var(--text-secondary); }
 
     /* ---------------------------- Downloads ------------------------------ */
     .downloads-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      gap: 18px;
     }
 
     .dl-card {
-      padding: 24px;
-      border-radius: var(--radius-lg);
+      padding: 28px;
+      border-radius: var(--radius-xl);
       border: 1px solid var(--border-subtle);
       background: var(--bg-surface);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 18px;
-      transition: border-color 0.2s ease, transform 0.2s var(--ease);
+      gap: 24px;
+      transition: border-color 0.22s ease, transform 0.28s var(--ease-out);
     }
 
     .dl-card.recommended {
@@ -698,7 +758,20 @@
 
     .dl-card:hover {
       border-color: var(--border-strong);
-      transform: translateY(-2px);
+      transform: translateY(-3px);
+    }
+
+    .dl-os-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      color: var(--text-primary);
     }
 
     .dl-head {
@@ -706,28 +779,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
-    .dl-os {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 17px;
-      font-weight: 700;
-    }
+    .dl-title { font-size: 22px; font-weight: 730; letter-spacing: -0.025em; }
+    .dl-desc { margin: 0; font-size: 14px; color: var(--text-secondary); }
 
-    .dl-desc {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--text-secondary);
-    }
-
-    .dl-buttons {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .dl-buttons { display: flex; flex-direction: column; gap: 9px; }
 
     .dl-subnote {
       font-size: 12px;
@@ -735,8 +793,17 @@
       line-height: 1.5;
     }
 
-    .notice-box {
-      margin-top: 20px;
+    .dl-subnote code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .notice-strip {
+      margin-top: 22px;
       padding: 16px 20px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border-subtle);
@@ -744,31 +811,24 @@
       font-size: 13px;
       color: var(--text-secondary);
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 24px;
     }
 
-    .notice-box a {
+    .notice-strip a {
       color: var(--accent);
       text-decoration: underline;
       text-underline-offset: 3px;
     }
 
-    .notice-box code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-    }
-
     /* ----------------------------- Footer -------------------------------- */
     footer {
       border-top: 1px solid var(--border-subtle);
-      padding: 32px 0 44px;
+      padding: 36px 0 48px;
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 13.5px;
     }
 
     .footer-inner {
@@ -779,46 +839,41 @@
       gap: 16px;
     }
 
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-    }
-
-    .footer-links a:hover {
-      color: var(--text-primary);
-    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 20px; }
+    .footer-links a:hover { color: var(--text-primary); }
 
     /* ------------------------- Scroll Reveal ----------------------------- */
     .reveal {
       opacity: 0;
-      transform: translateY(14px);
-      transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+      transform: translateY(20px) scale(0.985);
+      transition: opacity 0.65s var(--ease-out), transform 0.65s var(--ease-out);
     }
 
     .reveal.visible {
       opacity: 1;
-      transform: translateY(0);
+      transform: translateY(0) scale(1);
     }
 
     @media (prefers-reduced-motion: reduce) {
       .reveal { opacity: 1; transform: none; transition: none; }
+      .preview-wrap, .core-bars span, .dot-live { animation: none; }
       html { scroll-behavior: auto; }
     }
 
     /* ---------------------------- Responsive ----------------------------- */
     @media (max-width: 920px) {
-      .features-grid, .downloads-grid { grid-template-columns: 1fr; }
-      .steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .span-7, .span-5, .span-6 { grid-column: span 12; }
+      .downloads-grid { grid-template-columns: 1fr; }
       .preview-body { grid-template-columns: 1fr; }
       .preview-list { border-right: none; border-bottom: 1px solid var(--border-subtle); }
       .nav-links { display: none; }
     }
 
     @media (max-width: 560px) {
-      .steps-grid { grid-template-columns: 1fr; }
-      .hero { padding: 48px 0 40px; }
-      section { padding: 52px 0; }
+      .hero { padding: 56px 0 44px; }
+      section { padding: 64px 0; }
+      .ai-flow { grid-template-columns: 1fr; }
+      .ai-arrow { display: none; }
     }
   </style>
 </head>
@@ -833,7 +888,6 @@
 
       <nav class="nav-links" aria-label="Main">
         <a href="#features" data-i18n="nav_features">Features</a>
-        <a href="#how" data-i18n="nav_how">How it works</a>
         <a href="#download" data-i18n="nav_download">Download</a>
         <a href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI" target="_blank" rel="noopener">GitHub</a>
       </nav>
@@ -857,151 +911,144 @@
     <section class="hero">
       <div class="container">
         <div class="hero-head reveal">
-          <div class="version-pill">
-            <span class="version-dot"></span>
-            <span id="release-pill-text">v0.1.0 · Open Source (MIT)</span>
+          <div class="hero-pill">
+            <span class="dot-live"></span>
+            <span id="release-pill-text">v0.1.0 · MIT Open Source</span>
           </div>
-          <h1 data-i18n="hero_title">Know what’s safe to clean, in seconds.</h1>
+          <h1 data-i18n="hero_title">Clean your disk.<br />Keep what matters.</h1>
           <p class="hero-sub" data-i18n="hero_sub">
-            A fast, privacy-first disk analyzer built with Rust and Tauri v2. Scans hundreds of thousands of files in memory, groups caches, detects SHA-256 duplicates, and optionally prioritizes cleanup with Gemini AI.
+            Fast Rust disk analyzer with optional Gemini AI. Zero telemetry.
           </p>
           <div class="hero-actions">
             <a id="hero-dl-btn" href="#download" class="btn btn-primary">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-              <span id="hero-dl-label" data-i18n="hero_dl">Download</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span id="hero-dl-label">Download</span>
             </a>
             <a href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI" target="_blank" rel="noopener" class="btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 8.84 21.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5A10 10 0 0 0 12 2Z"/></svg>
-              <span data-i18n="hero_github">View on GitHub</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 8.84 21.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5A10 10 0 0 0 12 2Z"/></svg>
+              <span>GitHub</span>
             </a>
           </div>
-          <div class="hero-meta" data-i18n="hero_meta">Windows · Linux · macOS (experimental) — Zero telemetry, works offline</div>
+          <div class="hero-meta" data-i18n="hero_meta">Windows · Linux · macOS (untested)</div>
         </div>
 
-        <!-- Interactive App UI Preview -->
-        <div class="preview-shell reveal">
-          <div class="preview-chrome">
-            <div class="chrome-dots"><span></span><span></span><span></span></div>
-            <span>DiskRadar AI — ~/</span>
-            <span style="opacity:0.65">Rust + Tauri v2</span>
-          </div>
+        <!-- Interactive App Preview with signature orbiting border -->
+        <div class="preview-wrap reveal">
+          <div class="preview-shell">
+            <div class="preview-chrome">
+              <div class="chrome-dots"><span></span><span></span><span></span></div>
+              <span>DiskRadar AI</span>
+              <span style="opacity:0.65">Rust + Tauri v2</span>
+            </div>
 
-          <div class="preview-summary">
-            <div class="preview-stats">
-              <span class="stat-big">73.1 GB</span>
-              <span class="stat-safe" data-i18n="mock_safe">14.6 GB safe to clean</span>
-              <span class="stat-review" data-i18n="mock_review">41.2 GB to review</span>
-              <span class="stat-dupe" data-i18n="mock_dupe">1.7 GB duplicates</span>
+            <div class="preview-summary">
+              <div class="preview-stats">
+                <span class="stat-big">73.1 GB</span>
+                <span class="stat-safe" data-i18n="mock_safe">14.6 GB safe</span>
+                <span class="stat-review" data-i18n="mock_review">41.2 GB review</span>
+              </div>
+              <div class="preview-tabs" role="tablist">
+                <button class="preview-tab active" data-tab="priority" data-i18n="tab_priority">Priorities</button>
+                <button class="preview-tab" data-tab="duplicates" data-i18n="tab_dupes">Duplicates</button>
+              </div>
+              <div class="preview-bar" aria-hidden="true">
+                <span class="bar-safe"></span>
+                <span class="bar-review"></span>
+                <span class="bar-rest"></span>
+              </div>
             </div>
-            <div class="preview-tabs" role="tablist">
-              <button class="preview-tab active" data-tab="priority" data-i18n="tab_priority">Priorities</button>
-              <button class="preview-tab" data-tab="duplicates" data-i18n="tab_dupes">Duplicates</button>
-            </div>
-            <div class="preview-bar" aria-hidden="true">
-              <span class="bar-safe"></span>
-              <span class="bar-review"></span>
-              <span class="bar-rest"></span>
-            </div>
-          </div>
 
-          <div class="preview-body">
-            <div id="mock-list" class="preview-list"></div>
-            <div id="mock-detail" class="preview-detail"></div>
+            <div class="preview-body">
+              <div id="mock-list" class="preview-list"></div>
+              <div id="mock-detail" class="preview-detail"></div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ============================ FEATURES ============================ -->
+    <!-- ========================== VISUAL BENTO ========================== -->
     <section id="features">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker" data-i18n="feat_kicker">Capabilities</div>
-          <h2 data-i18n="feat_title">Built for speed, clarity, and safety.</h2>
-          <p class="section-sub" data-i18n="feat_sub">No bloated runtime, no hidden background uploads—just a focused native tool that surfaces what actually matters.</p>
+          <h2 data-i18n="bento_title">Fast. Private. Safe.</h2>
+          <p class="section-sub" data-i18n="bento_sub">Everything you need, nothing in the way.</p>
         </div>
 
-        <div class="features-grid">
-          <article class="card reveal">
-            <div class="feature-icon">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <div class="bento">
+          <!-- Card 1: Multi-Core Speed -->
+          <article class="bento-card span-7 reveal">
+            <div class="visual-stage">
+              <div class="metric-row">
+                <span id="scan-counter" class="metric-num">492,349</span>
+                <span class="metric-tag" data-i18n="b1_tag">in RAM · 0 temp files</span>
+              </div>
+              <div class="core-bars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
             </div>
-            <h3 data-i18n="f1_title">Multi-Core Rust Engine</h3>
-            <p data-i18n="f1_desc">Scans hundreds of thousands of files in seconds using jwalk and rayon in RAM, with symlink protection and instant cancellation.</p>
+            <div>
+              <h3 data-i18n="b1_title">Multi-core Rust speed</h3>
+              <p data-i18n="b1_desc">Scans huge drives in seconds with instant cancel and SHA-256 duplicates.</p>
+            </div>
           </article>
 
-          <article class="card reveal">
-            <div class="feature-icon">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <!-- Card 2: Privacy Masking -->
+          <article class="bento-card span-5 reveal">
+            <div class="visual-stage mask-demo">
+              <div class="mask-pill">
+                <span class="mask-strike">/home/enis/Downloads</span>
+                <span style="opacity:0.45">Raw</span>
+              </div>
+              <div class="mask-pill">
+                <span class="mask-clean">/home/USER/Downloads</span>
+                <span class="badge badge-safe">AES-256</span>
+              </div>
             </div>
-            <h3 data-i18n="f2_title">Smart Folding & SHA-256 Duplicates</h3>
-            <p data-i18n="f2_desc">Collapses cache/build folders (node_modules, .cache, Temp) into clean rows while keeping personal folders expandable. Finds exact duplicates via 3-stage SHA-256.</p>
+            <div>
+              <h3 data-i18n="b2_title">Zero telemetry</h3>
+              <p data-i18n="b2_desc">File contents stay local. Paths are masked automatically.</p>
+            </div>
           </article>
 
-          <article class="card reveal">
-            <div class="feature-icon">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          <!-- Card 3: Hard-Block Shield -->
+          <article class="bento-card span-5 reveal">
+            <div class="visual-stage">
+              <div class="shield-chips">
+                <span class="shield-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>C:\Windows</span>
+                <span class="shield-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>/System</span>
+                <span class="shield-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>/usr</span>
+                <span class="shield-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>/boot</span>
+                <span class="shield-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>pagefile.sys</span>
+              </div>
             </div>
-            <h3 data-i18n="f3_title">Optional Single-Request Gemini AI</h3>
-            <p data-i18n="f3_desc">Known caches are classified locally at zero tokens. Ambiguous items are analyzed in a single structured JSON request—free-tier friendly, or skip AI entirely and run offline.</p>
+            <div>
+              <h3 data-i18n="b3_title">Hard-Block shield</h3>
+              <p data-i18n="b3_desc">System folders are always locked. Safe auto-elevated delete.</p>
+            </div>
           </article>
 
-          <article class="card reveal">
-            <div class="feature-icon">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <!-- Card 4: Single-Request Gemini AI -->
+          <article class="bento-card span-7 reveal">
+            <div class="visual-stage">
+              <div class="ai-flow">
+                <div class="ai-node">
+                  <strong>0 Tokens</strong>
+                  <span data-i18n="b4_n1">Known caches folded locally</span>
+                </div>
+                <svg class="ai-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <div class="ai-node">
+                  <strong>1 Request</strong>
+                  <span data-i18n="b4_n2">Optional Gemini JSON analysis</span>
+                </div>
+              </div>
             </div>
-            <h3 data-i18n="f4_title">Privacy by Design</h3>
-            <p data-i18n="f4_desc">Zero telemetry. File contents are never uploaded; usernames are masked automatically, and your API key stays in an AES-256-GCM encrypted local .env file.</p>
-          </article>
-
-          <article class="card reveal">
-            <div class="feature-icon">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <div>
+              <h3 data-i18n="b4_title">Smart AI, or fully offline</h3>
+              <p data-i18n="b4_desc">Free-tier friendly Gemini analysis — plus All Files explorer and offline reports.</p>
             </div>
-            <h3 data-i18n="f5_title">Hard-Block Shield & Safe Delete</h3>
-            <p data-i18n="f5_desc">Critical Linux, Windows, and macOS system paths (including mounted NTFS drives) are blocked centrally. Deleting protected files automatically prompts OS elevation when needed.</p>
           </article>
-
-          <article class="card reveal">
-            <div class="feature-icon">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
-            </div>
-            <h3 data-i18n="f6_title">All Files Explorer & Offline Reports</h3>
-            <p data-i18n="f6_desc">Browse your entire scanned directory tree lazily from RAM, review scan history, or export clean Markdown (.md) and zero-dependency offline HTML (.html) reports.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================== HOW IT WORKS ========================= -->
-    <section id="how">
-      <div class="container">
-        <div class="section-head reveal">
-          <div class="section-kicker" data-i18n="how_kicker">Workflow</div>
-          <h2 data-i18n="how_title">Four steps from clutter to clarity.</h2>
-        </div>
-
-        <div class="steps-grid">
-          <div class="card reveal">
-            <span class="step-num">1</span>
-            <h3 data-i18n="s1_title">Pick a Drive</h3>
-            <p data-i18n="s1_desc">Real partitions are listed cleanly with virtual filesystems filtered out—or pick any specific folder.</p>
-          </div>
-          <div class="card reveal">
-            <span class="step-num">2</span>
-            <h3 data-i18n="s2_title">Parallel Scan</h3>
-            <p data-i18n="s2_desc">Metadata is indexed in RAM across all CPU cores without creating temporary database files.</p>
-          </div>
-          <div class="card reveal">
-            <span class="step-num">3</span>
-            <h3 data-i18n="s3_title">Fold & Prioritize</h3>
-            <p data-i18n="s3_desc">Caches fold, duplicates hash via SHA-256, and optional Gemini AI or local rules rank items by risk and size.</p>
-          </div>
-          <div class="card reveal">
-            <span class="step-num">4</span>
-            <h3 data-i18n="s4_title">Review & Reclaim</h3>
-            <p data-i18n="s4_desc">Inspect any item in the tree, open it in your file manager, export a report, or permanently remove it safely.</p>
-          </div>
         </div>
       </div>
     </section>
@@ -1010,47 +1057,46 @@
     <section id="download">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker" data-i18n="dl_kicker">Download</div>
-          <h2 data-i18n="dl_title">Get DiskRadar AI</h2>
-          <p class="section-sub" data-i18n="dl_sub">Standalone native packages built transparently via GitHub Actions. Free and open source under the MIT License.</p>
+          <h2 data-i18n="dl_title">Download DiskRadar AI</h2>
+          <p class="section-sub" data-i18n="dl_sub">Free, open source, built transparently on GitHub Actions.</p>
         </div>
 
         <div class="downloads-grid">
           <!-- Windows -->
           <div id="card-windows" class="dl-card reveal">
             <div>
+              <div class="dl-os-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.55 10.35 4.5v7.15H3V5.55Zm8.35-1.2L21 3v8.65h-9.65V4.35ZM3 12.5h7.35v7.15L3 18.6V12.5Zm8.35 0H21V21l-9.65-1.35V12.5Z"/></svg>
+              </div>
               <div class="dl-head">
-                <span class="dl-os">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.55 10.35 4.5v7.15H3V5.55Zm8.35-1.2L21 3v8.65h-9.65V4.35ZM3 12.5h7.35v7.15L3 18.6V12.5Zm8.35 0H21V21l-9.65-1.35V12.5Z"/></svg>
-                  Windows
-                </span>
+                <span class="dl-title">Windows</span>
                 <span id="badge-windows" class="badge badge-info" style="display:none" data-i18n="your_os">Your OS</span>
               </div>
-              <p class="dl-desc" data-i18n="dl_win_desc">Windows 10 / 11 (64-bit). Includes WebView2 native UI.</p>
+              <p class="dl-desc" data-i18n="dl_win_desc">Windows 10 / 11 · 64-bit</p>
             </div>
             <div class="dl-buttons">
-              <a id="dl-win-exe" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-primary btn-sm" data-i18n="dl_win_exe">Download Installer (.exe)</a>
-              <a id="dl-win-msi" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-sm" data-i18n="dl_win_msi">Windows Installer (.msi)</a>
+              <a id="dl-win-exe" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-primary btn-md" data-i18n="dl_win_exe">Installer (.exe)</a>
+              <a id="dl-win-msi" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-md">MSI (.msi)</a>
             </div>
           </div>
 
           <!-- Linux -->
           <div id="card-linux" class="dl-card reveal">
             <div>
+              <div class="dl-os-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+              </div>
               <div class="dl-head">
-                <span class="dl-os">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
-                  Linux
-                </span>
+                <span class="dl-title">Linux</span>
                 <span id="badge-linux" class="badge badge-info" style="display:none" data-i18n="your_os">Your OS</span>
               </div>
-              <p class="dl-desc" data-i18n="dl_linux_desc">Portable AppImage, Debian/Ubuntu .deb, and Fedora/RHEL .rpm (x86_64).</p>
+              <p class="dl-desc" data-i18n="dl_linux_desc">AppImage · Debian · Fedora (x64)</p>
             </div>
             <div class="dl-buttons">
-              <a id="dl-linux-appimage" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-primary btn-sm">Download AppImage</a>
+              <a id="dl-linux-appimage" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-primary btn-md">AppImage</a>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                <a id="dl-linux-deb" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-sm">.deb</a>
-                <a id="dl-linux-rpm" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-sm">.rpm</a>
+                <a id="dl-linux-deb" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-md">.deb</a>
+                <a id="dl-linux-rpm" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-md">.rpm</a>
               </div>
             </div>
           </div>
@@ -1058,29 +1104,27 @@
           <!-- macOS -->
           <div id="card-macos" class="dl-card reveal">
             <div>
+              <div class="dl-os-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11Z"/></svg>
+              </div>
               <div class="dl-head">
-                <span class="dl-os">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11Z"/></svg>
-                  macOS
-                </span>
+                <span class="dl-title">macOS</span>
                 <span class="badge badge-review" data-i18n="experimental">Untested</span>
               </div>
-              <p class="dl-desc" data-i18n="dl_mac_desc">Universal .dmg (Apple Silicon & Intel). Built via CI; not yet tested on a physical Mac.</p>
+              <p class="dl-desc" data-i18n="dl_mac_desc">Apple Silicon & Intel · CI build</p>
             </div>
             <div class="dl-buttons">
-              <a id="dl-mac-dmg" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-sm" data-i18n="dl_mac_dmg">Download Universal (.dmg)</a>
-              <span class="dl-subnote" data-i18n="dl_mac_note">Unsigned build: run <code>xattr -cr "/Applications/DiskRadar AI.app"</code> if Gatekeeper blocks launch.</span>
+              <a id="dl-mac-dmg" href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases/latest" class="btn btn-md" data-i18n="dl_mac_dmg">Universal (.dmg)</a>
+              <span class="dl-subnote" data-i18n="dl_mac_note">Untested on physical Mac. If blocked: <code>xattr -cr "/Applications/DiskRadar AI.app"</code></span>
             </div>
           </div>
         </div>
 
-        <div class="notice-box reveal">
-          <div data-i18n="signpath_notice">
-            <strong>Code Signing:</strong> Free code signing for Windows builds is provided by <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>.
-          </div>
-          <div data-i18n="smartscreen_notice">
-            <strong>Windows SmartScreen:</strong> While signing integration is in progress, click <em>More info → Run anyway</em> if Windows displays an unknown publisher prompt.
-          </div>
+        <div class="notice-strip reveal">
+          <span data-i18n="signpath_notice">
+            Free Windows code signing by <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a> · Certificate by <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>
+          </span>
+          <a href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases" target="_blank" rel="noopener" data-i18n="all_releases">All releases →</a>
         </div>
       </div>
     </section>
@@ -1089,12 +1133,11 @@
   <!-- ============================== FOOTER ============================== -->
   <footer>
     <div class="container footer-inner">
-      <div>© <span id="year"></span> DiskRadar AI · MIT License</div>
+      <div>© <span id="year"></span> DiskRadar AI · MIT</div>
       <div class="footer-links">
         <a href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases" target="_blank" rel="noopener" data-i18n="footer_releases">Releases</a>
-        <a href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/blob/main/PRIVACY.md" target="_blank" rel="noopener" data-i18n="footer_privacy">Privacy Policy</a>
-        <a href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="footer_security">Security & Code Signing</a>
+        <a href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/blob/main/PRIVACY.md" target="_blank" rel="noopener" data-i18n="footer_privacy">Privacy</a>
+        <a href="https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="footer_security">Security</a>
       </div>
     </div>
   </footer>
@@ -1106,189 +1149,129 @@
     const I18N = {
       en: {
         nav_features: "Features",
-        nav_how: "How it works",
         nav_download: "Download",
-        hero_title: "Know what’s safe to clean, in seconds.",
-        hero_sub: "A fast, privacy-first disk analyzer built with Rust and Tauri v2. Scans hundreds of thousands of files in memory, groups caches, detects SHA-256 duplicates, and optionally prioritizes cleanup with Gemini AI.",
+        hero_title: "Clean your disk.<br />Keep what matters.",
+        hero_sub: "Fast Rust disk analyzer with optional Gemini AI. Zero telemetry.",
         hero_dl: "Download",
-        hero_github: "View on GitHub",
-        hero_meta: "Windows · Linux · macOS (experimental) — Zero telemetry, works offline",
-        mock_safe: "14.6 GB safe to clean",
-        mock_review: "41.2 GB to review",
-        mock_dupe: "1.7 GB duplicates",
+        hero_meta: "Windows · Linux · macOS (untested)",
+        mock_safe: "14.6 GB safe",
+        mock_review: "41.2 GB review",
         tab_priority: "Priorities",
         tab_dupes: "Duplicates",
-        feat_kicker: "Capabilities",
-        feat_title: "Built for speed, clarity, and safety.",
-        feat_sub: "No bloated runtime, no hidden background uploads—just a focused native tool that surfaces what actually matters.",
-        f1_title: "Multi-Core Rust Engine",
-        f1_desc: "Scans hundreds of thousands of files in seconds using jwalk and rayon in RAM, with symlink protection and instant cancellation.",
-        f2_title: "Smart Folding & SHA-256 Duplicates",
-        f2_desc: "Collapses cache/build folders (node_modules, .cache, Temp) into clean rows while keeping personal folders expandable. Finds exact duplicates via 3-stage SHA-256.",
-        f3_title: "Optional Single-Request Gemini AI",
-        f3_desc: "Known caches are classified locally at zero tokens. Ambiguous items are analyzed in a single structured JSON request—free-tier friendly, or skip AI entirely and run offline.",
-        f4_title: "Privacy by Design",
-        f4_desc: "Zero telemetry. File contents are never uploaded; usernames are masked automatically, and your API key stays in an AES-256-GCM encrypted local .env file.",
-        f5_title: "Hard-Block Shield & Safe Delete",
-        f5_desc: "Critical Linux, Windows, and macOS system paths (including mounted NTFS drives) are blocked centrally. Deleting protected files automatically prompts OS elevation when needed.",
-        f6_title: "All Files Explorer & Offline Reports",
-        f6_desc: "Browse your entire scanned directory tree lazily from RAM, review scan history, or export clean Markdown (.md) and zero-dependency offline HTML (.html) reports.",
-        how_kicker: "Workflow",
-        how_title: "Four steps from clutter to clarity.",
-        s1_title: "Pick a Drive",
-        s1_desc: "Real partitions are listed cleanly with virtual filesystems filtered out—or pick any specific folder.",
-        s2_title: "Parallel Scan",
-        s2_desc: "Metadata is indexed in RAM across all CPU cores without creating temporary database files.",
-        s3_title: "Fold & Prioritize",
-        s3_desc: "Caches fold, duplicates hash via SHA-256, and optional Gemini AI or local rules rank items by risk and size.",
-        s4_title: "Review & Reclaim",
-        s4_desc: "Inspect any item in the tree, open it in your file manager, export a report, or permanently remove it safely.",
-        dl_kicker: "Download",
-        dl_title: "Get DiskRadar AI",
-        dl_sub: "Standalone native packages built transparently via GitHub Actions. Free and open source under the MIT License.",
+        bento_title: "Fast. Private. Safe.",
+        bento_sub: "Everything you need, nothing in the way.",
+        b1_tag: "in RAM · 0 temp files",
+        b1_title: "Multi-core Rust speed",
+        b1_desc: "Scans huge drives in seconds with instant cancel and SHA-256 duplicates.",
+        b2_title: "Zero telemetry",
+        b2_desc: "File contents stay local. Paths are masked automatically.",
+        b3_title: "Hard-Block shield",
+        b3_desc: "System folders are always locked. Safe auto-elevated delete.",
+        b4_n1: "Known caches folded locally",
+        b4_n2: "Optional Gemini JSON analysis",
+        b4_title: "Smart AI, or fully offline",
+        b4_desc: "Free-tier friendly Gemini analysis — plus All Files explorer and offline reports.",
+        dl_title: "Download DiskRadar AI",
+        dl_sub: "Free, open source, built transparently on GitHub Actions.",
         your_os: "Your OS",
         experimental: "Untested",
-        dl_win_desc: "Windows 10 / 11 (64-bit). Includes WebView2 native UI.",
-        dl_win_exe: "Download Installer (.exe)",
-        dl_win_msi: "Windows Installer (.msi)",
-        dl_linux_desc: "Portable AppImage, Debian/Ubuntu .deb, and Fedora/RHEL .rpm (x86_64).",
-        dl_mac_desc: "Universal .dmg (Apple Silicon & Intel). Built via CI; not yet tested on a physical Mac.",
-        dl_mac_dmg: "Download Universal (.dmg)",
-        dl_mac_note: 'Unsigned build: run <code>xattr -cr "/Applications/DiskRadar AI.app"</code> if Gatekeeper blocks launch.',
-        signpath_notice: '<strong>Code Signing:</strong> Free code signing for Windows builds is provided by <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>.',
-        smartscreen_notice: "<strong>Windows SmartScreen:</strong> While signing integration is in progress, click <em>More info → Run anyway</em> if Windows displays an unknown publisher prompt.",
-        footer_releases: "Releases",
-        footer_privacy: "Privacy Policy",
-        footer_security: "Security & Code Signing",
-        detail_ai: "Analysis",
-        detail_path: "Masked Path",
+        dl_win_desc: "Windows 10 / 11 · 64-bit",
+        dl_win_exe: "Installer (.exe)",
+        dl_linux_desc: "AppImage · Debian · Fedora (x64)",
+        dl_mac_desc: "Apple Silicon & Intel · CI build",
+        dl_mac_dmg: "Universal (.dmg)",
+        dl_mac_note: 'Untested on physical Mac. If blocked: <code>xattr -cr "/Applications/DiskRadar AI.app"</code>',
+        signpath_notice: 'Free Windows code signing by <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a> · Certificate by <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>',
+        all_releases: "All releases →",
+        footer_privacy: "Privacy",
+        footer_security: "Security",
         badge_safe: "SAFE",
         badge_review: "REVIEW",
-        badge_dupe: "EXACT COPY"
+        badge_dupe: "COPY"
       },
       tr: {
         nav_features: "Özellikler",
-        nav_how: "Nasıl Çalışır",
         nav_download: "İndir",
-        hero_title: "Neyin güvenle silineceğini saniyeler içinde gör.",
-        hero_sub: "Rust ve Tauri v2 ile geliştirilen hızlı, gizlilik odaklı disk analiz aracı. Yüz binlerce dosyayı RAM'de tarar, önbellekleri gruplar, SHA-256 kopyaları bulur ve isteğe bağlı Gemini AI ile önceliklendirir.",
+        hero_title: "Diskini temizle.<br />Önemliyi koru.",
+        hero_sub: "Rust hızında, isteğe bağlı Gemini AI destekli disk analizi. Sıfır telemetri.",
         hero_dl: "İndir",
-        hero_github: "GitHub'da İncele",
-        hero_meta: "Windows · Linux · macOS (deneysel) — Sıfır telemetri, çevrimdışı çalışır",
-        mock_safe: "14.6 GB güvenle temizlenebilir",
-        mock_review: "41.2 GB incelenebilir",
-        mock_dupe: "1.7 GB kopya",
+        hero_meta: "Windows · Linux · macOS (test edilmedi)",
+        mock_safe: "14.6 GB güvenli",
+        mock_review: "41.2 GB incele",
         tab_priority: "Öncelikler",
         tab_dupes: "Kopyalar",
-        feat_kicker: "Özellikler",
-        feat_title: "Hız, sadelik ve güvenlik için tasarlandı.",
-        feat_sub: "Ağır kütüphaneler veya gizli veri gönderimi yok — yalnızca neyin yer kapladığını net gösteren yerel bir masaüstü aracı.",
-        f1_title: "Çok Çekirdekli Rust Motoru",
-        f1_desc: "jwalk ve rayon ile yüz binlerce dosyayı saniyeler içinde RAM'de tarar; symlink korumalıdır ve anında iptal edilebilir.",
-        f2_title: "Akıllı Katlama & SHA-256 Kopyalar",
-        f2_desc: "node_modules, .cache, Temp gibi önbellek klasörlerini tek satırda toplar, kişisel klasörleri açık tutar. 3 aşamalı SHA-256 ile birebir kopyaları bulur.",
-        f3_title: "İsteğe Bağlı Tek İstekli Gemini AI",
-        f3_desc: "Bilinen önbellekler 0 token ile yerelde ayrılır. Belirsiz öğeler tek JSON isteğinde analiz edilir — ücretsiz kotaya dosttur veya tamamen çevrimdışı çalışır.",
-        f4_title: "Tasarım Gereği Gizlilik",
-        f4_desc: "Telemetri yoktur. Dosya içerikleri asla gönderilmez; kullanıcı adları otomatik maskelenir ve API anahtarınız AES-256-GCM şifreli yerel .env dosyasında tutulur.",
-        f5_title: "Hard-Block Kalkanı & Güvenli Silme",
-        f5_desc: "Kritik Linux, Windows ve macOS sistem dizinleri (bağlı NTFS diskler dahil) korunur. Gerektiğinde işletim sistemi yönetici izni otomatik istenir.",
-        f6_title: "Tüm Dosyalar Gezgini & Çevrimdışı Rapor",
-        f6_desc: "Taranan klasör ağacının tamamında RAM'den anında gezinin, geçmiş taramalara dönün veya tek tıkla Markdown (.md) ve çevrimdışı HTML (.html) raporu alın.",
-        how_kicker: "Çalışma Mantığı",
-        how_title: "Karmaşadan netliğe dört adım.",
-        s1_title: "Diski Seç",
-        s1_desc: "Sanal dosya sistemleri elenmiş gerçek disk bölümleri listelenir — istersen tek bir klasör de seçebilirsin.",
-        s2_title: "Paralel Tarama",
-        s2_desc: "Tüm işlemci çekirdekleriyle metadata RAM'de indekslenir; diske geçici veritabanı yazılmaz.",
-        s3_title: "Katla & Önceliklendir",
-        s3_desc: "Önbellekler gruplanır, kopyalar SHA-256 ile doğrulanır; isteğe bağlı Gemini AI veya yerel kurallar risk ve boyuta göre sıralar.",
-        s4_title: "İncele & Temizle",
-        s4_desc: "Ağaç görünümünden öğeleri incele, klasörde aç, rapor dışa aktar veya güvenle kalıcı olarak sil.",
-        dl_kicker: "İndirme",
+        bento_title: "Hızlı. Gizli. Güvenli.",
+        bento_sub: "Sadece gerekenler, gereksiz kalabalık yok.",
+        b1_tag: "RAM'de · 0 geçici dosya",
+        b1_title: "Çok çekirdekli Rust hızı",
+        b1_desc: "Devasa diskleri saniyeler içinde tarar; SHA-256 kopyaları bulur.",
+        b2_title: "Sıfır telemetri",
+        b2_desc: "Dosya içerikleri cihazda kalır. Kullanıcı adları otomatik maskelenir.",
+        b3_title: "Hard-Block kalkanı",
+        b3_desc: "Sistem klasörleri kilitlidir. Gerektiğinde yönetici izni otomatik açılır.",
+        b4_n1: "Bilinen önbellekler yerelde",
+        b4_n2: "İsteğe bağlı Gemini analizi",
+        b4_title: "Akıllı AI, ya da tamamen çevrimdışı",
+        b4_desc: "Ücretsiz kota dostu tek istekli analiz, Tüm Dosyalar gezgini ve raporlama.",
         dl_title: "DiskRadar AI'ı İndir",
-        dl_sub: "GitHub Actions üzerinde şeffaf biçimde derlenen bağımsız paketler. MIT Lisansı ile tamamen ücretsiz ve açık kaynak.",
+        dl_sub: "Ücretsiz, açık kaynak, GitHub Actions ile şeffaf derleme.",
         your_os: "Sisteminiz",
         experimental: "Test Edilmedi",
-        dl_win_desc: "Windows 10 / 11 (64-bit). Yerel WebView2 arayüzü ile gelir.",
-        dl_win_exe: "Kurulum Sihirbazı (.exe)",
-        dl_win_msi: "Windows Installer (.msi)",
-        dl_linux_desc: "Taşınabilir AppImage, Debian/Ubuntu .deb ve Fedora/RHEL .rpm (x86_64).",
-        dl_mac_desc: "Universal .dmg (Apple Silicon & Intel). CI ile derlenir; fiziksel Mac'te henüz test edilmemiştir.",
-        dl_mac_dmg: "Universal Paket İndir (.dmg)",
-        dl_mac_note: 'İmzasız derleme: Gatekeeper engellerse <code>xattr -cr "/Applications/DiskRadar AI.app"</code> çalıştırın.',
-        signpath_notice: '<strong>Kod İmzalama:</strong> Windows derlemeleri için ücretsiz kod imzalama <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a>, sertifika ise <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a> tarafından sağlanmaktadır.',
-        smartscreen_notice: "<strong>Windows SmartScreen:</strong> İmzalama entegrasyonu tamamlanana kadar bilinmeyen yayımcı uyarısı çıkarsa <em>Ek bilgi → Yine de çalıştır</em> seçeneğini kullanabilirsiniz.",
-        footer_releases: "Sürümler",
-        footer_privacy: "Gizlilik Politikası",
-        footer_security: "Güvenlik ve Kod İmzalama",
-        detail_ai: "Analiz",
-        detail_path: "Maskelenmiş Yol",
+        dl_win_desc: "Windows 10 / 11 · 64-bit",
+        dl_win_exe: "Kurulum (.exe)",
+        dl_linux_desc: "AppImage · Debian · Fedora (x64)",
+        dl_mac_desc: "Apple Silicon & Intel · CI derlemesi",
+        dl_mac_dmg: "Universal (.dmg)",
+        dl_mac_note: 'Fiziksel Mac\'te test edilmedi. Engellenirse: <code>xattr -cr "/Applications/DiskRadar AI.app"</code>',
+        signpath_notice: 'Ücretsiz Windows kod imzalama: <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a> · Sertifika: <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>',
+        all_releases: "Tüm sürümler →",
+        footer_privacy: "Gizlilik",
+        footer_security: "Güvenlik",
         badge_safe: "GÜVENLİ",
         badge_review: "İNCELE",
-        badge_dupe: "BİREBİR KOPYA"
+        badge_dupe: "KOPYA"
       },
       de: {
         nav_features: "Funktionen",
-        nav_how: "Ablauf",
         nav_download: "Download",
-        hero_title: "In Sekunden wissen, was sicher weg kann.",
-        hero_sub: "Ein schnelles, datenschutzorientiertes Festplattenanalyse-Tool auf Basis von Rust und Tauri v2. Scannt Hunderttausende Dateien im RAM, fasst Caches zusammen, findet SHA-256-Duplikate und priorisiert optional mit Gemini AI.",
-        hero_dl: "Herunterladen",
-        hero_github: "Auf GitHub ansehen",
-        hero_meta: "Windows · Linux · macOS (experimentell) — Keine Telemetrie, funktioniert offline",
-        mock_safe: "14,6 GB sicher zu bereinigen",
-        mock_review: "41,2 GB zu prüfen",
-        mock_dupe: "1,7 GB Duplikate",
+        hero_title: "Speicher frei.<br />Wichtiges sicher.",
+        hero_sub: "Schnelle Rust-Festplattenanalyse mit optionaler Gemini AI. Keine Telemetrie.",
+        hero_dl: "Download",
+        hero_meta: "Windows · Linux · macOS (ungetestet)",
+        mock_safe: "14,6 GB sicher",
+        mock_review: "41,2 GB prüfen",
         tab_priority: "Prioritäten",
         tab_dupes: "Duplikate",
-        feat_kicker: "Funktionen",
-        feat_title: "Gebaut für Tempo, Klarheit und Sicherheit.",
-        feat_sub: "Keine aufgeblähte Runtime, keine heimlichen Uploads — ein fokussiertes natives Werkzeug für echten Überblick.",
-        f1_title: "Multi-Core-Rust-Engine",
-        f1_desc: "Durchsucht Hunderttausende Dateien in Sekunden per jwalk und rayon im RAM — mit Symlink-Schutz und sofortigem Abbruch.",
-        f2_title: "Ordner-Folding & SHA-256-Duplikate",
-        f2_desc: "Fasst Cache-/Build-Ordner (node_modules, .cache, Temp) kompakt zusammen, lässt persönliche Ordner aber offen. Erkennt exakte Duplikate per 3-stufigem SHA-256.",
-        f3_title: "Optionale Single-Request-Gemini-AI",
-        f3_desc: "Bekannte Caches werden lokal ohne Tokens bewertet. Unklare Einträge analysiert Gemini in einer einzigen JSON-Anfrage — oder komplett offline.",
-        f4_title: "Datenschutz ab Werk",
-        f4_desc: "Keine Telemetrie. Dateiinhalte verlassen nie Ihr Gerät; Benutzernamen werden automatisch maskiert und der API-Schlüssel liegt AES-256-GCM-verschlüsselt in .env.",
-        f5_title: "Hard-Block-Schutz & Sicheres Löschen",
-        f5_desc: "Kritische Linux-, Windows- und macOS-Systempfade (inkl. gemounteter NTFS-Laufwerke) sind geschützt. Bei Bedarf öffnet sich automatisch der System-Admin-Dialog.",
-        f6_title: "Alle-Dateien-Explorer & Offline-Berichte",
-        f6_desc: "Durchsuchen Sie den gesamten Verzeichnisbaum direkt aus dem RAM, öffnen Sie den Scan-Verlauf oder exportieren Sie Markdown (.md) und Offline-HTML (.html).",
-        how_kicker: "Ablauf",
-        how_title: "In vier Schritten zur freien Festplatte.",
-        s1_title: "Laufwerk wählen",
-        s1_desc: "Echte Partitionen erscheinen übersichtlich ohne virtuelle Dateisysteme — oder wählen Sie einen einzelnen Ordner.",
-        s2_title: "Paralleler Scan",
-        s2_desc: "Metadaten werden auf allen CPU-Kernen im RAM indiziert, ganz ohne temporäre Datenbankdateien.",
-        s3_title: "Falten & Priorisieren",
-        s3_desc: "Caches werden gebündelt, Duplikate per SHA-256 geprüft und Einträge per Gemini AI oder lokalen Regeln gewichtet.",
-        s4_title: "Prüfen & Bereinigen",
-        s4_desc: "Einträge im Baum prüfen, im Dateimanager öffnen, Bericht exportieren oder sicher dauerhaft entfernen.",
-        dl_kicker: "Download",
-        dl_title: "DiskRadar AI herunterladen",
-        dl_sub: "Eigenständige native Pakete, transparent über GitHub Actions erstellt. Kostenlos und Open Source unter MIT-Lizenz.",
+        bento_title: "Schnell. Privat. Sicher.",
+        bento_sub: "Alles Wichtige, kein Ballast.",
+        b1_tag: "im RAM · 0 Temp-Dateien",
+        b1_title: "Multi-Core-Rust-Tempo",
+        b1_desc: "Scannt riesige Laufwerke in Sekunden inkl. SHA-256-Duplikaten.",
+        b2_title: "Keine Telemetrie",
+        b2_desc: "Dateiinhalte bleiben lokal. Pfade werden automatisch maskiert.",
+        b3_title: "Hard-Block-Schutz",
+        b3_desc: "Systemordner bleiben gesperrt. Sicheres Löschen mit Admin-Dialog.",
+        b4_n1: "Bekannte Caches lokal",
+        b4_n2: "Optionale Gemini-Analyse",
+        b4_title: "Smarte KI oder komplett offline",
+        b4_desc: "Free-Tier-freundliche Analyse, Alle-Dateien-Explorer & Offline-Berichte.",
+        dl_title: "DiskRadar AI laden",
+        dl_sub: "Kostenlos, Open Source, transparent per GitHub Actions erstellt.",
         your_os: "Ihr System",
         experimental: "Ungetestet",
-        dl_win_desc: "Windows 10 / 11 (64-Bit). Nutzt das native WebView2-Interface.",
-        dl_win_exe: "Installer herunterladen (.exe)",
-        dl_win_msi: "Windows Installer (.msi)",
-        dl_linux_desc: "Portables AppImage, Debian/Ubuntu .deb und Fedora/RHEL .rpm (x86_64).",
-        dl_mac_desc: "Universelles .dmg (Apple Silicon & Intel). Per CI erstellt; noch nicht auf einem physischen Mac getestet.",
-        dl_mac_dmg: "Universal-Paket (.dmg)",
-        dl_mac_note: 'Unsignierter Build: Bei Gatekeeper-Sperre <code>xattr -cr "/Applications/DiskRadar AI.app"</code> ausführen.',
-        signpath_notice: '<strong>Code-Signierung:</strong> Kostenlose Code-Signierung für Windows-Builds bereitgestellt von <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a>, Zertifikat von der <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>.',
-        smartscreen_notice: "<strong>Windows SmartScreen:</strong> Bis die Signierung aktiv ist, wählen Sie bei einer Warnung <em>Weitere Informationen → Trotzdem ausführen</em>.",
-        footer_releases: "Releases",
+        dl_win_desc: "Windows 10 / 11 · 64-Bit",
+        dl_win_exe: "Installer (.exe)",
+        dl_linux_desc: "AppImage · Debian · Fedora (x64)",
+        dl_mac_desc: "Apple Silicon & Intel · CI-Build",
+        dl_mac_dmg: "Universal (.dmg)",
+        dl_mac_note: 'Nicht auf physischem Mac getestet. Bei Sperre: <code>xattr -cr "/Applications/DiskRadar AI.app"</code>',
+        signpath_notice: 'Kostenlose Windows-Code-Signierung: <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a> · Zertifikat: <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>',
+        all_releases: "Alle Releases →",
         footer_privacy: "Datenschutz",
-        footer_security: "Sicherheit & Code-Signierung",
-        detail_ai: "Analyse",
-        detail_path: "Maskierter Pfad",
+        footer_security: "Sicherheit",
         badge_safe: "SICHER",
         badge_review: "PRÜFEN",
-        badge_dupe: "EXAKTE KOPIE"
+        badge_dupe: "KOPIE"
       }
     };
 
@@ -1299,35 +1282,35 @@
           name: "DXCache",
           path: "C:\\Users\\USER\\AppData\\Local\\NVIDIA\\DXCache",
           risk: "safe",
-          cat: { en: "GPU Shader Cache", tr: "GPU Shader Önbelleği", de: "GPU-Shader-Cache" },
+          cat: { en: "Shader Cache", tr: "Shader Önbelleği", de: "Shader-Cache" },
           reason: {
-            en: "Compiled NVIDIA DirectX shader cache. Safe to remove; drivers rebuild it automatically when needed.",
-            tr: "NVIDIA DirectX shader önbelleği. Güvenle temizlenebilir; sürücü gerektiğinde otomatik yeniden oluşturur.",
-            de: "Kompilierter NVIDIA-DirectX-Shader-Cache. Kann sicher gelöscht werden; wird bei Bedarf automatisch neu erstellt."
+            en: "NVIDIA DirectX cache. Rebuilds automatically.",
+            tr: "NVIDIA DirectX önbelleği. Otomatik yeniden oluşur.",
+            de: "NVIDIA-DirectX-Cache. Wird automatisch neu erstellt."
           }
         },
         {
           size: "3.1 GB",
           name: "node_modules",
-          path: "/home/USER/Projects/old-demo/node_modules",
+          path: "/home/USER/Projects/demo/node_modules",
           risk: "safe",
-          cat: { en: "Build Dependencies", tr: "Derleme Bağımlılıkları", de: "Build-Abhängigkeiten" },
+          cat: { en: "Dependencies", tr: "Bağımlılıklar", de: "Abhängigkeiten" },
           reason: {
-            en: "Folded JavaScript package folder (18,420 files) untouched for 9 months. Easily restored with npm install.",
-            tr: "9 aydır dokunulmamış katlanmış paket klasörü (18.420 dosya). İstenirse npm install ile geri getirilir.",
-            de: "Gefalteter Paketordner (18.420 Dateien), seit 9 Monaten unberührt. Mit npm install jederzeit wiederherstellbar."
+            en: "18,420 files untouched for 9 months. Restore via npm.",
+            tr: "9 aydır dokunulmayan 18.420 dosya. npm ile geri gelir.",
+            de: "18.420 Dateien, 9 Monate ungenutzt. Per npm wiederherstellbar."
           }
         },
         {
           size: "2.4 GB",
-          name: "ubuntu-24.04-desktop.iso",
-          path: "/home/USER/Downloads/ubuntu-24.04-desktop.iso",
+          name: "ubuntu-24.04.iso",
+          path: "/home/USER/Downloads/ubuntu-24.04.iso",
           risk: "review",
           cat: { en: "Disk Image", tr: "Disk Kalıbı", de: "Disk-Image" },
           reason: {
-            en: "Large OS installer image in Downloads. Safe to delete if you already created your bootable USB.",
-            tr: "İndirilenler klasöründe büyük sistem kurulum kalıbı. Kurulum USB'sini hazırladıysanız silebilirsiniz.",
-            de: "Großes Betriebssystem-Image in Downloads. Kann entfernt werden, falls der Installations-USB bereits erstellt wurde."
+            en: "OS installer image in Downloads. Delete if no longer needed.",
+            tr: "İndirilenler'de kurulum kalıbı. İşiniz bittiyse silebilirsiniz.",
+            de: "Installations-Image in Downloads. Falls ungenutzt entfernbar."
           }
         },
         {
@@ -1337,35 +1320,35 @@
           risk: "safe",
           cat: { en: "Crash Logs", tr: "Çökme Kayıtları", de: "Absturzberichte" },
           reason: {
-            en: "Application crash dump files (.dmp) only useful for debugging. Safe to remove.",
-            tr: "Yalnızca hata ayıklama için tutulan uygulama çökme dökümleri (.dmp). Güvenle temizlenebilir.",
-            de: "Absturz-Dump-Dateien (.dmp), die nur zum Debuggen benötigt werden. Sicher entfernbar."
+            en: "Old crash dump files (.dmp). Safe to remove.",
+            tr: "Eski çökme dökümleri (.dmp). Güvenle silinebilir.",
+            de: "Alte Absturz-Dumps (.dmp). Sicher entfernbar."
           }
         }
       ],
       duplicates: [
         {
           size: "920 MB",
-          name: "project-backup-final.zip (×2)",
-          path: "/home/USER/Archives/project-backup-final.zip",
+          name: "backup-final.zip (×2)",
+          path: "/home/USER/Archives/backup-final.zip",
           risk: "dupe",
-          cat: { en: "SHA-256 Verified", tr: "SHA-256 Doğrulandı", de: "SHA-256 verifiziert" },
+          cat: { en: "SHA-256 Match", tr: "SHA-256 Eşleşti", de: "SHA-256-Treffer" },
           reason: {
-            en: "Identical SHA-256 hash found in ~/Downloads and ~/Archives. Removing one copy reclaims 920 MB.",
-            tr: "~/Downloads ve ~/Archives içinde birebir aynı SHA-256 özeti bulundu. Tek kopyayı silerek 920 MB kazanılır.",
-            de: "Identischer SHA-256-Hash in ~/Downloads und ~/Archives gefunden. Eine Kopie zu löschen spart 920 MB."
+            en: "Exact copy in ~/Downloads. Remove one to free 920 MB.",
+            tr: "~/Downloads içinde birebir kopyası var. 920 MB kazanılır.",
+            de: "Exakte Kopie in ~/Downloads. Spart 920 MB."
           }
         },
         {
           size: "540 MB",
-          name: "raw-footage-clip04.mp4 (×3)",
-          path: "/home/USER/Videos/Export/raw-footage-clip04.mp4",
+          name: "clip04-raw.mp4 (×3)",
+          path: "/home/USER/Videos/clip04-raw.mp4",
           risk: "dupe",
-          cat: { en: "SHA-256 Verified", tr: "SHA-256 Doğrulandı", de: "SHA-256 verifiziert" },
+          cat: { en: "SHA-256 Match", tr: "SHA-256 Eşleşti", de: "SHA-256-Treffer" },
           reason: {
-            en: "3 byte-for-byte identical copies detected across export folders. Keeping one reclaims 1.08 GB.",
-            tr: "Dışa aktarım klasörlerinde bayt bayt aynı 3 kopya tespit edildi. Birini tutup 1.08 GB geri kazanabilirsiniz.",
-            de: "3 byte-identische Kopien in Export-Ordnern erkannt. Eine behalten und 1,08 GB freigeben."
+            en: "3 identical copies found. Keep one to free 1.08 GB.",
+            tr: "3 birebir kopya bulundu. Birini tutup 1.08 GB açın.",
+            de: "3 identische Kopien gefunden. Spart 1,08 GB."
           }
         }
       ]
@@ -1390,9 +1373,7 @@
 
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const key = el.getAttribute("data-i18n");
-        if (dict[key] !== undefined) {
-          el.innerHTML = dict[key];
-        }
+        if (dict[key] !== undefined) el.innerHTML = dict[key];
       });
 
       document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -1435,21 +1416,21 @@
       const badgeCls = active.risk === "safe" ? "badge-safe" : active.risk === "review" ? "badge-review" : "badge-info";
       const badgeTxt = active.risk === "safe" ? dict.badge_safe : active.risk === "review" ? dict.badge_review : dict.badge_dupe;
 
-      document.getElementById("mock-detail").innerHTML = `
+      const detailEl = document.getElementById("mock-detail");
+      detailEl.style.animation = "none";
+      void detailEl.offsetWidth;
+      detailEl.style.animation = "";
+      detailEl.innerHTML = `
         <div>
-          <div class="detail-top">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
             <span class="badge ${badgeCls}">${badgeTxt}</span>
-            <span style="font-size:12px;color:var(--text-muted)">${active.cat[currentLang]}</span>
+            <span style="font-size:12.5px;color:var(--text-muted)">${active.cat[currentLang]}</span>
           </div>
           <div class="detail-title">${active.name}</div>
           <div class="detail-size">${active.size}</div>
-          <div class="detail-box">
-            <span class="detail-label">${dict.detail_ai}</span>
-            ${active.reason[currentLang]}
-          </div>
+          <div class="detail-box">${active.reason[currentLang]}</div>
         </div>
-        <div class="detail-box" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;word-break:break-all">
-          <span class="detail-label" style="font-family:inherit">${dict.detail_path}</span>
+        <div class="detail-box" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;word-break:break-all">
           ${active.path}
         </div>
       `;
@@ -1487,7 +1468,7 @@
         if (!res.ok) return;
         const data = await res.json();
         if (data.tag_name) {
-          document.getElementById("release-pill-text").textContent = `${data.tag_name} · Open Source (MIT)`;
+          document.getElementById("release-pill-text").textContent = `${data.tag_name} · MIT Open Source`;
         }
         const assets = Array.isArray(data.assets) ? data.assets : [];
         const find = (re) => assets.find((a) => re.test(a.name))?.browser_download_url;
@@ -1513,17 +1494,28 @@
 
         updateHeroDownloadLabel();
       } catch {
-        // Fallback links already point to /releases/latest
+        // Fallback links stay active
       }
     }
 
-    // Init theme
+    // Smooth counter animation when scan metric enters view
+    function animateCounter(el, target) {
+      const start = performance.now();
+      const duration = 1100;
+      const step = (now) => {
+        const t = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = Math.floor(eased * target).toLocaleString("en-US");
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
     const savedTheme = localStorage.getItem("diskradar_theme") || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
     applyTheme(savedTheme);
 
     document.getElementById("theme-toggle").addEventListener("click", () => {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      applyTheme(next);
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
     });
 
     document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -1539,18 +1531,22 @@
       });
     });
 
-    // Scroll reveal
+    let counterAnimated = false;
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add("visible");
+          if (!counterAnimated && entry.target.querySelector("#scan-counter")) {
+            counterAnimated = true;
+            animateCounter(document.getElementById("scan-counter"), 492349);
+          }
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12 });
+    }, { threshold: 0.14 });
 
     document.querySelectorAll(".reveal").forEach((el, i) => {
-      el.style.transitionDelay = `${Math.min((i % 4) * 55, 165)}ms`;
+      el.style.transitionDelay = `${Math.min((i % 3) * 70, 140)}ms`;
       observer.observe(el);
     });
 
