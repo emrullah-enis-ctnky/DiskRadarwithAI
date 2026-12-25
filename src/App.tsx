@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock, Moon, Radar, Settings, Sun } from "lucide-react";
+import { Clock, Moon, Settings, Sun } from "lucide-react";
 
 import { DashboardView } from "./components/dashboard/DashboardView";
 import { DiskSelector } from "./components/disk/DiskSelector";
@@ -357,7 +357,7 @@ export default function App() {
           }}
         >
           <span className="brand-icon">
-            <Radar size={18} />
+            <img src="/diskradar-icon.png" alt="DiskRadar" className="brand-logo-img" />
           </span>
           <span>DiskRadar</span>
         </div>

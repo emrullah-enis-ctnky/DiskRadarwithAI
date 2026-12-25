@@ -1,4 +1,4 @@
-import { FolderOpen, HardDrive, Play, Radar, RefreshCw, ShieldAlert } from "lucide-react";
+import { FolderOpen, HardDrive, Play, RefreshCw, ShieldAlert } from "lucide-react";
 import type { DiskInfo } from "../../types";
 import { formatBytes } from "../../utils/format";
 
@@ -37,20 +37,16 @@ export function DiskSelector({
             marginBottom: "20px",
           }}
         >
-          <span
+          <img
+            src="/diskradar-icon.png"
+            alt="DiskRadar"
             style={{
-              width: 48,
-              height: 48,
-              borderRadius: 15,
-              background: "var(--accent-soft)",
-              color: "var(--accent)",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
+              width: 52,
+              height: 52,
+              borderRadius: 14,
+              display: "block",
             }}
-          >
-            <Radar size={24} />
-          </span>
+          />
           <h1 style={{ fontSize: "22px", fontWeight: 700, letterSpacing: "-0.025em" }}>
             Hangi diski analiz edelim?
           </h1>
