@@ -1,6 +1,6 @@
 [package]
 name = "diskradar-ai"
-version = "0.1.0"
+version = "0.2.0"
 description = "Privacy-first, read-only, AI-powered disk analysis assistant"
 authors = ["Emrullah Enis Çetinkaya"]
 license = "MIT"
