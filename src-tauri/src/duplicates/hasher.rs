@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+#[cfg(unix)]
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -40,9 +42,19 @@ where
         .into_iter()
         .filter(|(_, indices)| indices.len() >= 2)
         .flat_map(|(sz, indices)| {
-            indices
+            let paths: Vec<PathBuf> = indices
                 .into_iter()
-                .map(move |idx| (sz, tree.reconstruct_path(idx)))
+                .map(|idx| tree.reconstruct_path(idx))
+                .collect();
+            let unique_files = deduplicate_hardlinks(paths);
+            if unique_files.len() >= 2 {
+                unique_files
+                    .into_iter()
+                    .map(move |p| (sz, p))
+                    .collect::<Vec<_>>()
+            } else {
+                Vec::new()
+            }
         })
         .collect();
 
@@ -150,6 +162,32 @@ where
     Ok(groups)
 }
 
+/// Aynı `(dev, ino)` çiftine işaret eden hardlink'leri tek temsilciye indirger.
+/// Bir hardlink silindiğinde diskte yer açılmayacağı için aynı inode'daki ek adlar
+/// kopya olarak sayılmaz ve gereksiz SHA-256 I/O yapılmaz.
+#[cfg(unix)]
+fn deduplicate_hardlinks(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    use std::os::unix::fs::MetadataExt;
+
+    let mut seen_inodes: HashSet<(u64, u64)> = HashSet::with_capacity(paths.len());
+    let mut unique = Vec::with_capacity(paths.len());
+
+    for path in paths {
+        if let Ok(meta) = std::fs::symlink_metadata(&path) {
+            if seen_inodes.insert((meta.dev(), meta.ino())) {
+                unique.push(path);
+            }
+        }
+    }
+
+    unique
+}
+
+#[cfg(not(unix))]
+fn deduplicate_hardlinks(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    paths
+}
+
 fn compute_partial_sha256(path: &Path, file_size: u64) -> std::io::Result<[u8; 32]> {
     let mut file = File::open(path)?;
     let mut hasher = Sha256::new();
@@ -226,5 +264,32 @@ mod tests {
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].paths.len(), 2);
         assert_eq!(groups[0].wasted_bytes, 64 * 1024);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ignores_hardlinks_to_same_inode() {
+        let dir = tempfile::tempdir().unwrap();
+        let payload = vec![7u8; 64 * 1024];
+        let orig = dir.path().join("orig.bin");
+        let hardlink = dir.path().join("hardlink.bin");
+        fs::write(&orig, &payload).unwrap();
+        fs::hard_link(&orig, &hardlink).unwrap();
+
+        let cancel = Arc::new(AtomicBool::new(false));
+        let tree = scan_directory(dir.path(), Arc::clone(&cancel), |_| {}).unwrap();
+        let groups = find_duplicates(&tree, 1024, Arc::clone(&cancel), |_| {}).unwrap();
+        assert!(
+            groups.is_empty(),
+            "Hardlinkler aynı inode'u paylaştığı için kopya sayılmamalı"
+        );
+
+        // Gerçek bir ikinci kopya eklendiğinde yalnızca 2 benzersiz inode raporlanmalı
+        fs::write(dir.path().join("real_copy.bin"), &payload).unwrap();
+        let tree2 = scan_directory(dir.path(), Arc::clone(&cancel), |_| {}).unwrap();
+        let groups2 = find_duplicates(&tree2, 1024, cancel, |_| {}).unwrap();
+        assert_eq!(groups2.len(), 1);
+        assert_eq!(groups2[0].paths.len(), 2);
+        assert_eq!(groups2[0].wasted_bytes, 64 * 1024);
     }
 }

@@ -7,7 +7,7 @@
 [![Backend: Rust](https://img.shields.io/badge/Backend-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Frontend: React + TS](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-61DAFB.svg)](https://react.dev/)
 [![Platform: Windows, Linux & macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS%20(untested)-lightgrey.svg)](#top)
-[![Roadmap](https://img.shields.io/badge/Roadmap-v1%20Read--Only%20%E2%86%92%20v2-yellow.svg)](./ROADMAP.md)
+[![Release](https://img.shields.io/badge/Version-v0.2.0-blue.svg)](https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases)
 
 **Language / Dil / Sprache:** [**English**](#en) · [**Türkçe**](#tr) · [**Deutsch**](#de)
 
@@ -17,13 +17,13 @@
 
 ## English
 
-**A privacy-first, read-only, AI-powered disk analysis assistant that scans millions of files in seconds.**
+**A privacy-first, cross-platform disk space analyzer and duplicate finder that scans hundreds of thousands of files in seconds.**
 
 ### What is DiskRadar AI?
 
 Traditional disk analyzers only tell you which folders take up gigabytes of space, leaving you to guess what is safe to remove and what is critical. **DiskRadar AI** scans millions of files in memory using a multi-core Rust engine without cluttering your disk, condenses them through a smart **4-stage funnel**, and pairs **Gemini API** semantic analysis with a deterministic **hybrid priority formula** so the safest, highest-impact cleanup opportunities surface at the top.
 
-> **Important (v1 Read-Only Guarantee):** DiskRadar AI v1 contains **no file deletion, moving, or modification code**. It strictly scans, analyzes, prioritizes, copies paths, and reveals items in your file manager.
+> **Safety & Deletion Policy:** Scanning and analysis never modify your disk automatically. Optional user-initiated **permanent deletion** (`src-tauri/src/security/delete.rs`) is gated behind the centralized **Hard-Block shield**, a first-run terms & disclaimer confirmation, a per-item confirmation dialog, and automatic OS admin elevation (`pkexec` on Linux, UAC on Windows, `osascript` on macOS) when required.
 
 ### Key Features
 
@@ -33,7 +33,7 @@ Traditional disk analyzers only tell you which folders take up gigabytes of spac
 - **4-Stage Funnel for Millions of Files:** Parallel metadata scanning and bottom-up folder folding reduce massive drives into concise, AI-ready summaries without losing meaningful structure.
 - **Two-Phase Smart Analysis:**
   - **Phase 1 (Large Items):** Oversized individual files and folded large folders are analyzed and displayed immediately in the first pass.
-  - **Phase 2 (Deep Cleanup — On-Demand):** Long-untouched small/medium files, suspicious installer/archive/log remnants, and exact duplicate files verified via two-stage **SHA-256** hashing.
+  - **Phase 2 (Deep Cleanup):** Long-untouched small/medium files, suspicious installer/archive/log remnants, and exact duplicate files verified via hardlink-aware (`dev`/`ino`) two-stage **SHA-256** hashing.
 - **Privacy by Design & Encrypted `.env`:** File contents are never sent to AI—only username-masked paths (`/home/USER/...`, `C:\Users\USER\...`) and metadata summaries leave the machine. API keys and sensitive config values are stored **encrypted (`AES-256-GCM`)** inside a `.gitignore`-protected `.env` file and decrypted strictly in Rust backend memory.
 - **Hybrid Prioritization (0–100):** AI provides semantic judgment only (risk level, importance score, category, concise rationale, and check tip), while the app deterministically computes the final 0–100 deletion priority.
 - **Aggressive Token Optimization & Quota Resilience:** Designed for tight Gemini free-tier limits via zero-token local pre-classification of obvious caches, ultra-compact tabular payloads with path prefix aliases, output length caps, result caching, 25–35 item batching with `HTTP 429` retry + backoff, and a local offline fallback scorer.
@@ -65,10 +65,10 @@ flowchart LR
 
 ### Security & Privacy Architecture
 
-#### Versioning & Safety Model (v1 → v2)
+#### Deletion & Safety Model
 
-- **v1 (Read-Only):** Zero destructive capabilities—only scans, prioritizes, copies paths, and reveals items in the OS file manager.
-- **v2 (Planned Safe Cleanup):** Introduces **Trash** and reversible **Quarantine** modes routed through the centralized Hard-Block firewall instead of irreversible direct deletion.
+- **Non-Destructive Scanning:** Scanning, folder folding, and duplicate detection never modify or delete files automatically.
+- **Guarded Permanent Deletion (`security/delete.rs`):** Users can optionally delete selected items permanently after accepting the first-run disclaimer and confirming in a per-item dialog. Every deletion path is validated through the centralized **Hard-Block shield** and canonicalized before execution, with automatic OS elevation (`pkexec` on Linux, UAC on Windows, `osascript` on macOS) if `PermissionDenied` occurs.
 
 #### Hard-Block Shield
 
@@ -172,13 +172,13 @@ Licensed under the **MIT License**. See [LICENSE](./LICENSE) for details.
 
 ## Türkçe
 
-**Milyonlarca dosyayı saniyeler içinde tarayan, gizlilik odaklı, salt okunur ve yapay zeka destekli disk analiz asistanı.**
+**Yüz binlerce dosyayı saniyeler içinde tarayan, gizlilik odaklı, çapraz platform disk analiz ve kopya bulma aracı.**
 
 ### DiskRadar AI Nedir?
 
 Klasik disk analiz araçları size yalnızca hangi klasörün kaç GB yer kapladığını gösterir; neyin güvenle silinebileceğine, neyin kritik olduğuna karar vermeyi size bırakır. **DiskRadar AI**, çok çekirdekli Rust tarama motoruyla milyonlarca dosyayı diski kirletmeden RAM üzerinde analiz eder, akıllı **4 aşamalı huni** ile özetler ve **Gemini API** destekli **hibrit önceliklendirme** motoruyla en yüksek alan kazancını en düşük riskle önünüze getirir.
 
-> **Önemli Not (v1 Salt Okunur Garantisi):** DiskRadar AI v1 sürümünde **hiçbir dosya silme, taşıma veya değiştirme kodu bulunmaz**. Uygulama yalnızca tarar, analiz eder, önceliklendirir, yolu kopyalamanızı ve ilgili öğeyi klasörde açmanızı sağlar.
+> **Güvenlik ve Silme Politikası:** Tarama ve analiz işlemleri diskinizde asla otomatik değişiklik yapmaz. Kullanıcının isteğe bağlı olarak başlattığı **kalıcı silme** (`src-tauri/src/security/delete.rs`) işlemi; merkezi **Hard-Block kalkanı**, ilk açılış sorumluluk reddi onayı, öğe bazlı onay penceresi ve gerektiğinde otomatik işletim sistemi yönetici yetkisi (Linux `pkexec`, Windows UAC, macOS `osascript`) arkasında çalışır.
 
 ### Temel Özellikler
 
@@ -188,7 +188,7 @@ Klasik disk analiz araçları size yalnızca hangi klasörün kaç GB yer kaplad
 - **Milyonlarca Dosya İçin 4 Aşamalı Huni:** Paralel metadata taraması ve aşağıdan yukarıya (bottom-up) klasör katlama sayesinde devasa diskler AI bağlamına zahmetsizce sığar.
 - **İki Fazlı Akıllı Analiz:**
   - **Faz 1 (Büyükler):** Büyük tekil dosyalar ve katlanmış büyük klasörler ilk turda hemen ekrana gelir.
-  - **Faz 2 (Derin Temizlik — İsteğe Bağlı):** Unutulmuş küçük/orta dosyalar, şüpheli kurulum/arşiv/log artıkları ve iki aşamalı **SHA-256** ile doğrulanmış birebir kopya dosyalar.
+  - **Faz 2 (Derin Temizlik):** Unutulmuş küçük/orta dosyalar, şüpheli kurulum/arşiv/log artıkları ve hardlink'leri (`dev`/`ino`) ayıran iki aşamalı **SHA-256** ile doğrulanmış birebir kopya dosyalar.
 - **Tasarım Gereği Gizlilik ve Şifreli `.env`:** Dosya içerikleri asla AI'a gönderilmez; yalnızca kullanıcı adı maskelenmiş (`/home/USER/...`, `C:\Users\USER\...`) yol ve istatistik özetleri gider. API anahtarları ve hassas bilgiler `.gitignore` korumalı `.env` dosyasında **AES-256-GCM şifreli** tutulur ve yalnızca Rust backend belleğinde çözülür.
 - **Hibrit Önceliklendirme (0–100):** AI yalnızca anlamsal değerlendirme (`GÜVENLİ` / `İNCELE` / `DOKUNMA`, önem puanı, kategori, Türkçe gerekçe ve kontrol ipucu) üretir; nihai sıralamayı uygulama içi deterministik formül hesaplar.
 - **Agresif Token Optimizasyonu & Kota Dayanıklılığı:** Sıkı Gemini ücretsiz plan kotaları için kesin bilinen önbelleklerde sıfır-token yerel ön eleme, yol kısaltmalı kompakt tabular payload, çıktı uzunluğu sınırı, önbellekleme, 25–35'li paketleme, `HTTP 429` retry + backoff ve yerel yedek puanlama motoru.
@@ -220,10 +220,10 @@ flowchart LR
 
 ### Güvenlik ve Gizlilik Mimarisi
 
-#### Versiyon ve Güvenlik Yaklaşımı (v1 → v2)
+#### Silme ve Güvenlik Modeli
 
-- **v1 (Salt Okunur):** Yalnızca inceleme, önceliklendirme, yolu kopyalama ve dosya yöneticisinde açma işlevlerini içerir.
-- **v2 (Planlanan Kontrollü Temizlik):** Merkezi Hard-Block güvenlik duvarından geçen **Çöp Kutusu** ve geri alınabilir **Karantina** modları eklenecektir; doğrudan kalıcı silme yerine kurtarılabilir adımlar esas alınır.
+- **Müdahalesiz Tarama:** Tarama, klasör katlama ve kopya tespiti diskinizde hiçbir dosyayı otomatik silmez veya değiştirmez.
+- **Korumalı Kalıcı Silme (`security/delete.rs`):** Kullanıcı ilk açılış sorumluluk reddini onayladıktan sonra seçtiği öğeleri onay penceresinden geçerek kalıcı olarak silebilir. Her yol işlem öncesi merkezi **Hard-Block kalkanından** ve kanonik yol doğrulamasından geçer; erişim izni gerekirse işletim sistemi yetki penceresi (`pkexec` / UAC / `osascript`) otomatik açılır.
 
 #### Hard-Block Kalkanı
 
@@ -327,13 +327,13 @@ Bu proje **MIT Lisansı** altında lisanslanmıştır. Ayrıntılar için [LICEN
 
 ## Deutsch
 
-**Ein datenschutzorientierter, schreibgeschützter und KI-gestützter Festplattenanalyse-Assistent, der Millionen von Dateien in Sekunden scannt.**
+**Ein datenschutzorientierter, plattformübergreifender Festplattenanalyse- und Duplikat-Assistent, der Hunderttausende Dateien in Sekunden scannt.**
 
 ### Was ist DiskRadar AI?
 
 Klassische Speicheranalyse-Tools zeigen lediglich an, welche Ordner wie viele Gigabyte belegen – die Entscheidung, was sicher entfernt werden kann und was kritisch ist, bleibt Ihnen überlassen. **DiskRadar AI** scannt Millionen von Dateien mit einer mehrkernfähigen Rust-Engine direkt im Arbeitsspeicher ohne temporäre Dateien auf der Festplatte, verdichtet sie über einen intelligenten **4-stufigen Trichter** und kombiniert **Gemini-API**-Bewertungen mit einer deterministischen **hybriden Priorisierungsformel**, damit die sichersten und wirkungsvollsten Bereinigungspotenziale ganz oben erscheinen.
 
-> **Wichtiger Hinweis (v1 Schreibschutz-Garantie):** DiskRadar AI v1 enthält **keinerlei Code zum Löschen, Verschieben oder Ändern von Dateien**. Die Anwendung scannt, analysiert, priorisiert, kopiert Pfade und öffnet den jeweiligen Eintrag im Dateimanager.
+> **Sicherheits- & Löschrichtlinie:** Scan und Analyse nehmen niemals automatisch Änderungen an Ihrer Festplatte vor. Das optionale, vom Nutzer ausgelöste **dauerhafte Löschen** (`src-tauri/src/security/delete.rs`) ist durch den zentralen **Hard-Block-Schutz**, einen Haftungsausschluss beim ersten Start, einen Bestätigungsdialog pro Element sowie automatische Admin-Rechteanforderung (`pkexec` unter Linux, UAC unter Windows, `osascript` unter macOS) abgesichert.
 
 ### Hauptfunktionen
 
@@ -343,7 +343,7 @@ Klassische Speicheranalyse-Tools zeigen lediglich an, welche Ordner wie viele Gi
 - **4-stufiger Trichter für Millionen Dateien:** Paralleles Metadaten-Scanning und Bottom-Up-Ordnerfaltung reduzieren riesige Laufwerke auf kompakte, KI-taugliche Zusammenfassungen.
 - **Zweistufige intelligente Analyse:**
   - **Phase 1 (Große Einträge):** Große Einzeldateien und gefaltete Großordner werden im ersten Durchgang analysiert und sofort angezeigt.
-  - **Phase 2 (Tiefenanalyse — Auf Abruf):** Lange ungenutzte kleine/mittlere Dateien, verdächtige Installations-, Archiv- und Log-Reste sowie über zweistufiges **SHA-256**-Hashing verifizierte exakte Duplikate.
+  - **Phase 2 (Tiefenanalyse):** Lange ungenutzte kleine/mittlere Dateien, verdächtige Installations-, Archiv- und Log-Reste sowie über hardlink-bewusstes (`dev`/`ino`) zweistufiges **SHA-256**-Hashing verifizierte exakte Duplikate.
 - **Privacy by Design & Verschlüsselte `.env`:** Dateiinhalte werden niemals an die KI gesendet – nur benutzernamen-maskierte Pfade (`/home/USER/...`, `C:\Users\USER\...`) und Metadaten-Statistiken verlassen das Gerät. API-Schlüssel und sensible Einstellungen werden **verschlüsselt (`AES-256-GCM`)** in einer durch `.gitignore` geschützten `.env`-Datei gespeichert und ausschließlich im Rust-Backend-Speicher entschlüsselt.
 - **Hybride Priorisierung (0–100):** Die KI liefert ausschließlich semantische Einschätzungen (Risikostufe, Wichtigkeitswert, Kategorie, kurze Begründung und Prüftipp); die endgültige Löschpriorität (0–100) berechnet die App deterministisch selbst.
 - **Aggressives Token-Sparen & Kontingentschutz:** Speziell für strenge Gemini-Gratis-Kontingente konzipiert – mit Zero-Token-Lokalvorfilterung eindeutiger Caches, kompakten Tabellen-Payloads inkl. Pfad-Aliasen, Ausgabelängen-Limits, Ergebnis-Caching, 25–35er-Batches mit `HTTP 429`-Retry/Backoff und lokalem Offline-Fallback.
@@ -375,10 +375,10 @@ flowchart LR
 
 ### Sicherheits- und Datenschutzarchitektur
 
-#### Versionierung & Sicherheitsmodell (v1 → v2)
+#### Lösch- & Sicherheitsmodell
 
-- **v1 (Schreibgeschützt):** Keine destruktiven Funktionen – ausschließlich Scannen, Priorisieren, Pfad kopieren und im Dateimanager anzeigen.
-- **v2 (Geplante kontrollierte Bereinigung):** Ergänzt **Papierkorb**- und wiederherstellbare **Quarantäne**-Modi hinter der zentralen Hard-Block-Sicherheitsbarriere statt direktem endgültigem Löschen.
+- **Nicht-destruktiver Scan:** Scannen, Ordnerfaltung und Duplikaterkennung verändern oder löschen niemals automatisch Dateien.
+- **Geschütztes dauerhaftes Löschen (`security/delete.rs`):** Nutzer können ausgewählte Elemente nach Annahme des Haftungsausschlusses und Bestätigung im Dialog dauerhaft entfernen. Jeder Pfad wird vorab durch den zentralen **Hard-Block-Schutz** geprüft und kanonisiert; bei Bedarf erfolgt automatisch eine Admin-Rechteanforderung (`pkexec` / UAC / `osascript`).
 
 #### Hard-Block-Schutzschild
 

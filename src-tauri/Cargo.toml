@@ -1,7 +1,7 @@
 [package]
 name = "diskradar-ai"
 version = "0.2.0"
-description = "Privacy-first, read-only, AI-powered disk analysis assistant"
+description = "Privacy-first, cross-platform disk space analyzer and duplicate finder with optional Gemini AI"
 authors = ["Emrullah Enis Çetinkaya"]
 license = "MIT"
 edition = "2021"
