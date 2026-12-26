@@ -90,7 +90,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'DiskRadar v__VERSION__ — Multi-Language (EN/TR/DE), New Icon & Cross-Platform Builds'
+          releaseName: 'DiskRadar v__VERSION__ — Hardlink-Aware Duplicate Detection & Docs Fix'
           args: ${{ matrix.args }}
           releaseBody: |
             **Languages / Diller / Sprachen:** [English](#english) · [Türkçe](#türkçe) · [Deutsch](#deutsch)
@@ -100,12 +100,9 @@ jobs:
             <a id="english"></a>
             ## 🇬🇧 English — DiskRadar v__VERSION__
 
-            ### What's New in v__VERSION__
-            - **Full Multi-Language UI (English, Turkish & German):** Automatic system language detection plus a one-click `EN | TR | DE` switcher in the top bar and Settings. All UI labels, risk badges, categories, dates, and dialogs are localized.
-            - **New App Icon & Branding:** Refreshed high-resolution DiskRadar icon across Windows (`.ico`), Linux (`.png`), macOS (`.icns`), and the in-app header.
-            - **One-Click Automatic Admin Elevation:** Permanent deletion now automatically prompts for OS administrator permission when needed (fixed Linux AppImage `pkexec` support, Windows UAC, and macOS admin prompt).
-            - **Universal macOS (`.dmg`) Support:** Automated builds for both Apple Silicon and Intel Macs *(experimental — see note below)*.
-            - **Official Website & Policies:** Launched the DiskRadar website alongside trilingual `PRIVACY.md` and `SECURITY.md` policies.
+            ### What's Fixed in v__VERSION__
+            - **Hardlink-Aware Duplicate Detection (`dev`, `ino`):** Duplicate scanning now deduplicates Unix hardlinks sharing the same `(dev, ino)` before hashing, preventing false-positive duplicate reports and inaccurate reclaimable space estimates (plus saving unnecessary disk I/O).
+            - **Accurate Security & Deletion Documentation:** Updated `README.md` (EN/TR/DE) and package metadata to accurately document the Hard-Block guarded permanent deletion flow (`security/delete.rs`) instead of the outdated read-only description.
 
             ### Downloads
             | Platform | File | Description |
@@ -128,12 +125,9 @@ jobs:
             <a id="türkçe"></a>
             ## 🇹🇷 Türkçe — DiskRadar v__VERSION__
 
-            ### v__VERSION__ Yenilikleri
-            - **Tam Çoklu Dil Desteği (İngilizce, Türkçe & Almanca):** Sistem dilini otomatik algılar; üst çubuktan ve Ayarlar'dan tek tıkla `EN | TR | DE` geçişi yapılabilir. Tüm arayüz metinleri, risk rozetleri, kategoriler ve tarihler yerelleştirildi.
-            - **Yeni Uygulama İkonu & Marka:** Windows (`.ico`), Linux (`.png`), macOS (`.icns`) ve uygulama içi başlık tamamen yeni DiskRadar ikonuyla yenilendi.
-            - **Tek Tıkla Otomatik Yönetici Yetkisi:** Kalıcı silme işleminde erişim izni gerekirse işletim sistemi şifre/yetki penceresi otomatik açılır (Linux AppImage `pkexec` düzeltmesi, Windows UAC ve macOS yönetici desteği).
-            - **Universal macOS (`.dmg`) Desteği:** Apple Silicon ve Intel Mac uyumlu otomatik `.dmg` paketi *(deneysel — aşağıdaki nota bakın)*.
-            - **Resmi Web Sitesi & Politikalar:** DiskRadar web sitesi ve üç dilli `PRIVACY.md` / `SECURITY.md` belgeleri yayınlandı.
+            ### v__VERSION__ Düzeltmeleri
+            - **Hardlink Farkındalıklı Kopya Tespiti (`dev`, `ino`):** Kopya arama motoru artık hash aşamasından önce aynı `(dev, ino)` inode'una işaret eden Unix hardlink'lerini tekilleştirir. Böylece silindiğinde yer açmayacak hardlink'ler yanlışlıkla kopya sayılmaz ve gereksiz disk okuması yapılmaz.
+            - **Güncel Güvenlik ve Silme Dokümantasyonu:** `README.md` (EN/TR/DE) ve paket açıklamaları, eski salt okunur ifadesi yerine mevcut Hard-Block korumalı ve onaylı kalıcı silme akışını (`security/delete.rs`) doğru yansıtacak şekilde güncellendi.
 
             ### İndirme ve Kurulum
             | Platform | Dosya | Açıklama |
@@ -156,12 +150,9 @@ jobs:
             <a id="deutsch"></a>
             ## 🇩🇪 Deutsch — DiskRadar v__VERSION__
 
-            ### Neu in v__VERSION__
-            - **Vollständige Mehrsprachigkeit (Englisch, Türkisch & Deutsch):** Automatische Systemspracherkennung sowie 1-Klick-Umschalter (`EN | TR | DE`) in der Kopfzeile und den Einstellungen. Alle Texte, Risikobadges, Kategorien und Datumsformate sind lokalisiert.
-            - **Neues App-Icon & Design:** Hochauflösendes neues DiskRadar-Icon für Windows (`.ico`), Linux (`.png`), macOS (`.icns`) und die App-Oberfläche.
-            - **Automatische Admin-Freigabe mit einem Klick:** Beim dauerhaften Löschen geschützter Dateien öffnet sich der System-Admin-Dialog automatisch (inkl. Linux-AppImage-`pkexec`-Fix, Windows UAC und macOS-Admin-Dialog).
-            - **Universelle macOS-Unterstützung (`.dmg`):** Automatische Builds für Apple Silicon und Intel Macs *(experimentell — siehe Hinweis unten)*.
-            - **Offizielle Website & Richtlinien:** Neue DiskRadar-Website sowie dreisprachige `PRIVACY.md` und `SECURITY.md`.
+            ### Korrekturen in v__VERSION__
+            - **Hardlink-bewusste Duplikaterkennung (`dev`, `ino`):** Vor dem Hashing werden Unix-Hardlinks mit identischer `(dev, ino)`-Inode nun dedupliziert. Dadurch werden Hardlinks nicht mehr fälschlich als speicherverschwendende Duplikate gemeldet und unnötige Festplatten-Lesevorgänge vermieden.
+            - **Aktualisierte Sicherheits- & Löschdokumentation:** `README.md` (EN/TR/DE) und Paket-Metadaten dokumentieren nun korrekt den durch Hard-Block geschützten, bestätigten Löschvorgang (`security/delete.rs`) statt der veralteten Schreibschutz-Angabe.
 
             ### Downloads
             | Plattform | Datei | Beschreibung |

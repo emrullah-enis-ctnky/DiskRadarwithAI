@@ -7,7 +7,7 @@
 [![Backend: Rust](https://img.shields.io/badge/Backend-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Frontend: React + TS](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-61DAFB.svg)](https://react.dev/)
 [![Platform: Windows, Linux & macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS%20(untested)-lightgrey.svg)](#top)
-[![Release](https://img.shields.io/badge/Version-v0.2.0-blue.svg)](https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases)
+[![Release](https://img.shields.io/badge/Version-v0.2.1-blue.svg)](https://github.com/emrullah-enis-ctnky/DiskRadarwithAI/releases)
 
 **Language / Dil / Sprache:** [**English**](#en) · [**Türkçe**](#tr) · [**Deutsch**](#de)
 
